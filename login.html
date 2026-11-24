@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in – Lot's a Pizza</title><link rel="stylesheet" href="style.css"></head><body>
+<div class="lg"><div class="l"><div><div class="logo" style="font-size:34px;margin-bottom:10px">Lot's a Pizza</div><div class="st" style="min-height:330px"><div class="pz" id="pz" style="width:300px"><i></i><i></i><i></i></div></div><h1 style="font-size:34px">Hot pizza, lots of it.</h1><p style="color:var(--m);margin-top:8px">One login for customers, riders and the kitchen.</p></div></div>
+<div class="r"><div class="fm"><h2 id="t" style="font-size:30px">Welcome back</h2><p style="color:var(--m);font-size:14px;margin-top:4px">We will open the right app for your account.</p>
+<div class="seg"><button class="on" id="b1" onclick="mode('in')">Log in</button><button id="b2" onclick="mode('up')">Sign up</button></div>
+<div id="nm" style="display:none"><label>Full name</label><input id="n"></div><label>Email</label><input id="e" type="email" autocomplete="email"><label>Password</label><input id="p" type="password" autocomplete="current-password">
+<div id="ph" style="display:none"><label>Phone</label><input id="pn" placeholder="09xx xxx xxxx"></div><div class="err" id="err"></div><br>
+<button class="btn" style="width:100%" id="go" onclick="submit()">Log in</button>
+<p id="note" style="display:none;color:var(--m);font-size:12.5px;margin-top:10px">Sign up is for customers. Rider and admin accounts are created by the shop admin.</p>
+<p style="color:var(--m);font-size:13px;margin-top:22px">Demo accounts (password 123456)</p><div class="demo"><button class="sm" onclick="fill('customer')">Customer</button><button class="sm" onclick="fill('rider')">Rider</button><button class="sm" onclick="fill('admin')">Admin</button></div></div></div></div>
+<div class="toast" id="ts"></div><script src="app.js"></script><script>
+const u=user();if(u)location.replace(PAGES[u.role]);
+$('pz').insertAdjacentHTML('beforeend',pizza(["#e63b2e","#c9301c"]));let mo='in';
+function mode(m){mo=m;const up=m=='up';$('b1').classList.toggle('on',!up);$('b2').classList.toggle('on',up);$('nm').style.display=$('ph').style.display=$('note').style.display=up?'block':'none';$('go').textContent=up?'Create account':'Log in';$('t').textContent=up?'Join Lot\'s a Pizza':'Welcome back';$('err').textContent=''}
+function fill(r){mode('in');$('e').value=r+'@demo.com';$('p').value='123456'}
+function submit(){const e=$('e').value.trim().toLowerCase(),p=$('p').value,A=accts();
+if(!/\S+@\S+\.\S+/.test(e)||p.length<6)return $('err').textContent='Enter a valid email and a password of at least 6 characters.';
+if(mo=='up'){if(!$('n').value.trim())return $('err').textContent='Enter your full name.';if(A[e])return $('err').textContent='This email already has an account. Log in instead.';
+const L=ld('lp_accts',{});L[e]={name:$('n').value.trim(),role:'customer',pw:p,phone:$('pn').value.trim()};sv('lp_accts',L);A[e]=L[e]}
+else if(!A[e]||A[e].pw!=p)return $('err').textContent='Wrong email or password.';
+const a=A[e];sv('lp_user',{name:a.name,email:e,role:a.role});
+const app={customer:'the ordering page',admin:'the Admin panel',rider:'the Rider app'}[a.role];
+$('err').style.color='var(--b)';$('err').textContent='Welcome, '+a.name+'. Opening '+app+'…';setTimeout(()=>location.href=PAGES[a.role],1000)}
+</script></body></html>

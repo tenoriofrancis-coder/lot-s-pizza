@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order – Lot's a Pizza</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge c">Customer</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button><button class="cartb" id="cb" onclick="dr(1)">🛒 Cart<b id="cn">0</b></button></header>
+
+<div class="v on" id="c-home"><div class="hero"><div><h1>Hot pizza,<span>lots of it.</span></h1><p>Hand-stretched dough, real mozzarella and a hot oven. Order online and watch it come to your door.</p>
+<div class="row"><button class="btn" onclick="$('menu').scrollIntoView({behavior:'smooth'})">Order now</button><button class="btn o" onclick="cat('Combos')">See combos</button></div></div>
+<div class="st" id="st"><div class="pz" id="pz"><i></i><i></i><i></i></div><span class="fl" style="left:8%;top:12%">🌿</span><span class="fl" style="right:6%;top:20%;animation-delay:1s">🍅</span><span class="fl" style="right:14%;bottom:8%;animation-delay:2s">🧀</span></div></div>
+<div class="facts"><div><b>30–45 min</b><span>Average delivery time</span></div><div><b>Free delivery</b><span>On orders ₱500 and up</span></div><div><b>Fresh daily</b><span>Dough made every morning</span></div></div>
+<h2 id="menu" style="font-size:38px">Our menu</h2><div class="bar" id="chips"></div><div class="grid" id="grid"></div></div>
+
+<div class="v" id="c-orders"><h1 style="font-size:36px;margin-bottom:18px">My orders</h1>
+<div class="two"><div class="pnl"><h3>Order #LP1042 <span class="pill" id="os">Received</span></h3><p style="color:var(--m);font-size:14px">2× Pepperoni, 1× Garlic Bread · ₱827</p>
+<div class="trk" id="trk"><span class="mv" id="mv">🛵</span><span>Received</span><span>Baking</span><span>Ready</span><span>On the way</span><span>Delivered</span></div>
+<div class="map"><b style="left:15%;top:55%">🍕</b><b style="left:70%;top:25%">🏠</b><b id="rd" style="left:15%;top:55%;transition:all 1s">🛵</b><small>Live map placeholder (OpenStreetMap later)</small></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm y" onclick="adv()">Demo: next step</button><button class="btn sm o" onclick="toast('Order cancelled')">Cancel order</button><button class="btn sm o" onclick="toast('Calling rider…')">📞 Call rider</button></div></div>
+<div class="pnl"><h3>Past orders</h3><div class="addr"><div><b>#LP1038</b> · ₱599 · Delivered<br><small style="color:var(--m)">Duo Combo</small></div><button class="btn sm" onclick="toast('Added to cart');add(13)">Reorder</button><button class="btn sm o" onclick="op('rate')">Rate</button></div>
+<div class="addr"><div><b>#LP1021</b> · ₱349 · Delivered<br><small style="color:var(--m)">Pepperoni</small></div><button class="btn sm" onclick="add(1)">Reorder</button><button class="btn sm o" onclick="op('rate')">Rate</button></div></div></div></div>
+
+<div class="v" id="c-profile"><h1 style="font-size:36px;margin-bottom:18px">My profile</h1><div class="two"><div>
+<div class="pnl"><h3>Account</h3><label>Full name</label><input value="Juan Dela Cruz"><label>Phone</label><input value="0917 123 4567"><label>Email</label><input value="juan@email.com" disabled><br><br><button class="btn sm" onclick="toast('Profile saved')">Save changes</button> <button class="btn sm o" onclick="logout()">Log out</button></div></div>
+<div class="pnl"><h3>Delivery locations</h3><div class="addr d"><div><b>Home</b> · default<br>12 Rizal St, Brgy. San Jose</div><button class="sm" onclick="toast('Edit location')">Edit</button><button class="sm" onclick="toast('Deleted')">Delete</button></div>
+<div class="addr"><div><b>Work</b><br>Unit 5, Mabini Bldg, Poblacion</div><button class="sm" onclick="toast('Now default')">Make default</button><button class="sm" onclick="toast('Deleted')">Delete</button></div>
+<div class="map" style="height:150px"><b style="left:45%;top:35%">📍</b><small>Drag pin to set location</small></div>
+<button class="btn sm" onclick="toast('Location saved')">Add location</button> <button class="btn sm o" onclick="toast('Finding GPS…')">📍 Use current location</button></div></div></div>
+
+<div class="dr" id="dr"><div class="dh"><h2>Your cart</h2><button class="sm" onclick="dr(0)">Close</button></div><div id="ci" style="flex:1;overflow:auto"></div><div class="sum" id="cs"></div><div><button class="btn" style="width:100%" onclick="dr(0);op('co')">Checkout</button></div></div>
+<div class="ov" id="co"><div class="box"><h2>Checkout</h2><label>Deliver to</label><select><option>Home – 12 Rizal St</option><option>Work – Mabini Bldg</option></select><label>Payment</label><select><option>Cash on delivery</option><option>GCash</option><option>Card</option></select><label>Promo code</label><input placeholder="LOTS10"><label>Note for rider</label><input placeholder="Landmark, gate color…"><br><br><button class="btn" style="width:100%" onclick="cl();toast('Order placed! 🍕');tab('orders')">Place order</button><p style="text-align:center;margin-top:12px"><button class="sm" onclick="cl()">Back</button></p></div></div>
+<div class="ov" id="rate"><div class="box"><h2>Rate your order</h2><p style="font-size:34px;margin:10px 0">⭐⭐⭐⭐⭐</p><label>Comment</label><input placeholder="Tell us how it was"><br><br><button class="btn" onclick="cl();toast('Thanks for rating!')">Submit rating</button> <button class="sm" onclick="cl()">Close</button></div></div>
+<div class="toast" id="ts"></div>
+<script src="app.js"></script><script>
+guard('customer');$('who').textContent=user().name;
+const P='c',TABS=[['home','Menu'],['orders','Orders'],['profile','Profile']];
+function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0)}
+tab(TABS[0][0]);
+
+let cur='All',q='',C={},s=0;const ST=['Received','Baking','Ready','On the way','Delivered'];
+function chips(){$('chips').innerHTML=['All','Pizza','Pasta','Sides','Drinks','Combos'].map(c=>`<button class="chip ${c==cur?'on':''}" onclick="cat('${c}')">${c}</button>`).join('')+'<input placeholder="Search the menu" oninput="q=this.value.toLowerCase();grid()">'}
+function cat(c){cur=c;chips();grid();$('menu').scrollIntoView({behavior:'smooth'})}
+function grid(){$('grid').innerHTML=M.filter(m=>(cur=='All'||m.c==cur)&&(m.n+m.d).toLowerCase().includes(q)).map(m=>`<div class="card" onmousemove="tilt(event,this)" onmouseleave="this.style.transform=''">${m.t?`<span class="tag">${m.t}</span>`:''}<div class="pic">${art(m)}<small>photo slot</small></div><h3>${m.n}</h3><p>${m.d}</p><div class="meta"><span class="price">${peso(m.p)}</span><button class="btn sm" onclick="add(${m.i},this)">Add</button></div></div>`).join('')||'<p style="color:var(--m)">No match. Try another word.</p>'}
+function tilt(e,el){const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`rotateY(${x*16}deg) rotateX(${-y*16}deg) translateY(-6px)`}
+function add(i,b){C[i]=(C[i]||0)+1;draw();toast(M[i].n+' added');if(b&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const a=b.getBoundingClientRect(),z=$('cb').getBoundingClientRect(),f=document.createElement('div');f.textContent=typeof M[i].v=='string'?M[i].v:'🍕';f.style.cssText=`position:fixed;z-index:80;font-size:34px;left:${a.left}px;top:${a.top}px`;document.body.append(f);f.animate([{transform:'scale(1)'},{transform:`translate(${z.left-a.left}px,${z.top-a.top}px) scale(.3) rotate(360deg)`,opacity:.4}],{duration:700,easing:'ease-in'}).onfinish=()=>f.remove()}}
+function chg(i,d){C[i]=(C[i]||0)+d;if(C[i]<=0)delete C[i];draw()}
+function draw(){const e=Object.entries(C),t=e.reduce((a,[i,n])=>a+M[i].p*n,0),f=t==0||t>=500?0:49;$('cn').textContent=e.reduce((a,x)=>a+x[1],0);
+$('ci').innerHTML=e.length?'<div style="padding:4px 20px">'+e.map(([i,n])=>`<div class="it"><div class="th">${typeof M[i].v=='string'?M[i].v:'🍕'}</div><div>${M[i].n}<br><small style="color:var(--m)">${peso(M[i].p)}</small></div><div class="q"><button onclick="chg(${i},-1)">−</button>${n}<button onclick="chg(${i},1)">+</button></div></div>`).join('')+'</div>':'<p style="padding:24px;color:var(--m)">Your cart is empty. Add a pizza to start.</p>';
+$('cs').style.padding='12px 20px';$('cs').innerHTML=`<div><span>Subtotal</span><span>${peso(t)}</span></div><div><span>Delivery ${t&&t<500?'(free at ₱500)':''}</span><span>${f?peso(f):'Free'}</span></div><div class="t"><span>Total</span><span>${peso(t+f)}</span></div>`}
+function dr(o){$('dr').classList.toggle('on',!!o)}
+function adv(){s=(s+1)%5;[...$('trk').querySelectorAll('span:not(.mv)')].forEach((x,i)=>x.classList.toggle('d',i<=s));$('os').textContent=ST[s];$('mv').style.left=(s*20+10)+'%';$('rd').style.left=(15+s*14)+'%';$('rd').style.top=(55-s*7.5)+'%'}
+$('pz').insertAdjacentHTML('beforeend',pizza(["#e63b2e","#c9301c"]));
+addEventListener('scroll',()=>$('pz').style.setProperty('--r',scrollY/3+'deg'));
+$('st').onmousemove=e=>{const r=$('st').getBoundingClientRect();$('pz').style.transform=`rotateX(${58-((e.clientY-r.top)/r.height-.5)*22}deg) rotateZ(${scrollY/3+((e.clientX-r.left)/r.width-.5)*20}deg)`};
+chips();grid();draw();adv();s=0;adv();
+</script></body></html>
