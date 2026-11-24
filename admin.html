@@ -1,24 +1,133 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin panel – Lot's a Pizza</title><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge a">Admin</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button></header>
+<html lang="en">
 
-<div class="v on" id="a-dash"><h1 style="font-size:36px;margin-bottom:18px">Kitchen dashboard</h1>
-<div class="stats"><div><b>₱24,860</b><span>Sales today</span></div><div><b>48</b><span>Orders today</span></div><div><b>3</b><span>New orders</span></div><div><b>4</b><span>Riders online</span></div></div>
-<div class="pnl"><h3>Live orders</h3><div class="tb"><table><tr><th>Order</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr>
-<tr><td>#LP1042</td><td>2× Pepperoni, Garlic Bread</td><td>₱827</td><td><span class="pill">New</span></td><td><button class="btn sm g" onclick="toast('Order accepted')">Accept</button> <button class="btn sm o" onclick="toast('Order rejected')">Reject</button></td></tr>
-<tr><td>#LP1041</td><td>Family Combo</td><td>₱999</td><td><span class="pill b">Baking</span></td><td><button class="btn sm y" onclick="toast('Marked ready')">Mark ready</button></td></tr>
-<tr><td>#LP1040</td><td>Supreme, Cola</td><td>₱488</td><td><span class="pill b">Ready</span></td><td><select style="width:130px;padding:6px" onchange="toast('Rider assigned')"><option>Assign rider</option><option>Mark D.</option><option>Ben R.</option></select></td></tr></table></div></div></div>
-<div class="v" id="a-menu"><h1 style="font-size:36px;margin-bottom:18px">Manage menu</h1><div class="pnl"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>Items</h3><button class="btn sm" onclick="op('item')">+ Add item</button></div><div class="tb"><table id="mt"></table></div></div>
-<div class="pnl"><h3>Promo codes</h3><div class="addr"><div><b>LOTS10</b> · 10% off · active</div><button class="sm" onclick="toast('Promo edited')">Edit</button></div><button class="btn sm" onclick="toast('New promo')">+ Add promo</button></div></div>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Admin panel – Lot's a Pizza</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 
-<div class="v" id="a-riders"><h1 style="font-size:36px;margin-bottom:18px">Riders</h1><div class="pnl"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>Rider accounts</h3><button class="btn sm" onclick="op('ar')">+ Add rider</button></div>
-<div class="addr d"><div><b>Ben R.</b> · rider@demo.com<br><small style="color:var(--m)">Online · 7 trips today</small></div><button class="sm" onclick="toast('Rider disabled')">Disable</button></div>
-<div class="addr"><div><b>Mark D.</b> · mark@demo.com<br><small style="color:var(--m)">Offline</small></div><button class="sm" onclick="toast('Rider enabled')">Disable</button></div></div></div><div class="ov" id="item"><div class="box"><h2>Add menu item</h2><label>Name</label><input><label>Price (₱)</label><input type="number"><label>Category</label><select><option>Pizza</option><option>Pasta</option><option>Sides</option><option>Drinks</option><option>Combos</option></select><label>Photo</label><input type="file" accept="image/*"><br><br><button class="btn" onclick="cl();toast('Item saved')">Save item</button> <button class="sm" onclick="cl()">Cancel</button></div></div>
-<div class="ov" id="ar"><div class="box"><h2>Add rider</h2><label>Full name</label><input><label>Email</label><input type="email"><label>Temporary password</label><input><br><br><button class="btn" onclick="cl();toast('Rider account created')">Create account</button> <button class="sm" onclick="cl()">Cancel</button></div></div><div class="toast" id="ts"></div>
-<script src="app.js"></script><script>
-guard('admin');$('who').textContent=user().name;
-const P='a',TABS=[['dash','Orders'],['menu','Menu'],['riders','Riders']];
-function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0)}
-tab(TABS[0][0]);
-$('mt').innerHTML='<tr><th>Item</th><th>Category</th><th>Price</th><th>Available</th><th></th></tr>'+M.slice(0,8).map(m=>`<tr><td>${m.n}</td><td>${m.c}</td><td>${peso(m.p)}</td><td><button class="sw on" onclick="this.classList.toggle('on')"></button></td><td><button class="sm" onclick="op('item')">Edit</button></td></tr>`).join('');
-</script></body></html>
+<body>
+    <header>
+        <div class="logo">Lot's a Pizza</div>
+        <div class="tabs" id="tabs"></div><span class="badge a">Admin</span><span id="who"
+            style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button>
+    </header>
+
+    <div class="v on" id="a-dash">
+        <h1 style="font-size:36px;margin-bottom:18px">Kitchen dashboard</h1>
+        <div class="stats">
+            <div><b>₱24,860</b><span>Sales today</span></div>
+            <div><b>48</b><span>Orders today</span></div>
+            <div><b>3</b><span>New orders</span></div>
+            <div><b>4</b><span>Riders online</span></div>
+        </div>
+        <div class="pnl">
+            <h3>Live orders</h3>
+            <div class="tb">
+                <table>
+                    <tr>
+                        <th>Order</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                    <tr>
+                        <td>#LP1042</td>
+                        <td>2× Pepperoni, Garlic Bread</td>
+                        <td>₱827</td>
+                        <td><span class="pill">New</span></td>
+                        <td><button class="btn sm g" onclick="toast('Order accepted')">Accept</button> <button
+                                class="btn sm o" onclick="toast('Order rejected')">Reject</button></td>
+                    </tr>
+                    <tr>
+                        <td>#LP1041</td>
+                        <td>Family Combo</td>
+                        <td>₱999</td>
+                        <td><span class="pill b">Baking</span></td>
+                        <td><button class="btn sm y" onclick="toast('Marked ready')">Mark ready</button></td>
+                    </tr>
+                    <tr>
+                        <td>#LP1040</td>
+                        <td>Supreme, Cola</td>
+                        <td>₱488</td>
+                        <td><span class="pill b">Ready</span></td>
+                        <td><select style="width:130px;padding:6px" onchange="toast('Rider assigned')">
+                                <option>Assign rider</option>
+                                <option>Mark D.</option>
+                                <option>Ben R.</option>
+                            </select></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="v" id="a-menu">
+        <h1 style="font-size:36px;margin-bottom:18px">Manage menu</h1>
+        <div class="pnl">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <h3>Items</h3><button class="btn sm" onclick="op('item')">+ Add item</button>
+            </div>
+            <div class="tb">
+                <table id="mt"></table>
+            </div>
+        </div>
+        <div class="pnl">
+            <h3>Promo codes</h3>
+            <div class="addr">
+                <div><b>LOTS10</b> · 10% off · active</div><button class="sm"
+                    onclick="toast('Promo edited')">Edit</button>
+            </div><button class="btn sm" onclick="toast('New promo')">+ Add promo</button>
+        </div>
+    </div>
+
+    <div class="v" id="a-riders">
+        <h1 style="font-size:36px;margin-bottom:18px">Riders</h1>
+        <div class="pnl">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+                <h3>Rider accounts</h3><button class="btn sm" onclick="op('ar')">+ Add rider</button>
+            </div>
+            <div class="addr d">
+                <div><b>Ben R.</b> · rider@demo.com<br><small style="color:var(--m)">Online · 7 trips today</small>
+                </div><button class="sm" onclick="toast('Rider disabled')">Disable</button>
+            </div>
+            <div class="addr">
+                <div><b>Mark D.</b> · mark@demo.com<br><small style="color:var(--m)">Offline</small></div><button
+                    class="sm" onclick="toast('Rider enabled')">Disable</button>
+            </div>
+        </div>
+    </div>
+    <div class="ov" id="item">
+        <div class="box">
+            <h2>Add menu item</h2><label>Name</label><input><label>Price (₱)</label><input
+                type="number"><label>Category</label><select>
+                <option>Pizza</option>
+                <option>Pasta</option>
+                <option>Sides</option>
+                <option>Drinks</option>
+                <option>Combos</option>
+            </select><label>Photo</label><input type="file" accept="image/*"><br><br><button class="btn"
+                onclick="cl();toast('Item saved')">Save item</button> <button class="sm" onclick="cl()">Cancel</button>
+        </div>
+    </div>
+    <div class="ov" id="ar">
+        <div class="box">
+            <h2>Add rider</h2><label>Full name</label><input><label>Email</label><input type="email"><label>Temporary
+                password</label><input><br><br><button class="btn" onclick="cl();toast('Rider account created')">Create
+                account</button> <button class="sm" onclick="cl()">Cancel</button>
+        </div>
+    </div>
+    <div class="toast" id="ts"></div>
+    <script src="app.js"></script>
+    <script>
+        guard('admin'); $('who').textContent = user().name;
+        const P = 'a', TABS = [['dash', 'Orders'], ['menu', 'Menu'], ['riders', 'Riders']];
+        function tab(t) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id == P + '-' + t)); $('tabs').innerHTML = TABS.map(x => `<button class="${x[0] == t ? 'on' : ''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join(''); scrollTo(0, 0) }
+        tab(TABS[0][0]);
+        $('mt').innerHTML = '<tr><th>Item</th><th>Category</th><th>Price</th><th>Available</th><th></th></tr>' + M.slice(0, 8).map(m => `<tr><td>${m.n}</td><td>${m.c}</td><td>${peso(m.p)}</td><td><button class="sw on" onclick="this.classList.toggle('on')"></button></td><td><button class="sm" onclick="op('item')">Edit</button></td></tr>`).join('');
+    </script>
+</body>
+
+</html>

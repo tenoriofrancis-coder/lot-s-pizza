@@ -1,17 +1,51 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rider app – Lot's a Pizza</title><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge r">Rider</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button></header>
+<html lang="en">
 
-<div class="v on" id="r-home" style="max-width:520px;margin:auto"><div class="pnl" style="display:flex;justify-content:space-between;align-items:center"><div><h3>Ben R.</h3><span style="color:var(--m);font-size:13px">Earned today ₱640 · 7 trips</span></div><button class="sw on" id="sw" onclick="this.classList.toggle('on');toast(this.classList.contains('on')?'You are online':'You are offline')"></button></div>
-<div class="pnl"><h3>New delivery <span class="pill">₱49 fee</span></h3><p style="font-size:14px;color:var(--m);line-height:1.6">#LP1040 · Supreme, Cola<br>📍 Pickup: Lot's a Pizza<br>🏠 Drop-off: 12 Rizal St, Brgy. San Jose<br>💵 Collect ₱488 (cash)</p>
-<div class="map" style="height:140px"><b style="left:20%;top:55%">🍕</b><b style="left:72%;top:25%">🏠</b><small>Route placeholder</small></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm g" onclick="toast('Delivery accepted')">Accept</button><button class="btn sm y" onclick="toast('Marked picked up')">Picked up</button><button class="btn sm" onclick="toast('Opening map…')">🗺 Open map</button><button class="btn sm o" onclick="toast('Calling customer…')">📞 Call</button><button class="btn sm g" onclick="toast('Delivered! +₱49')">Delivered</button></div></div></div>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Rider app – Lot's a Pizza</title>
+    <link rel="stylesheet" href="style.css">
+</head>
 
-<div class="toast" id="ts"></div>
-<script src="app.js"></script><script>
-guard('rider');$('who').textContent=user().name;
-const P='r',TABS=[['home','Deliveries']];
-function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0)}
-tab(TABS[0][0]);
+<body>
+    <header>
+        <div class="logo">Lot's a Pizza</div>
+        <div class="tabs" id="tabs"></div><span class="badge r">Rider</span><span id="who"
+            style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button>
+    </header>
 
-</script></body></html>
+    <div class="v on" id="r-home" style="max-width:520px;margin:auto">
+        <div class="pnl" style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+                <h3>Ben R.</h3><span style="color:var(--m);font-size:13px">Earned today ₱640 · 7 trips</span>
+            </div><button class="sw on" id="sw"
+                onclick="this.classList.toggle('on');toast(this.classList.contains('on')?'You are online':'You are offline')"></button>
+        </div>
+        <div class="pnl">
+            <h3>New delivery <span class="pill">₱49 fee</span></h3>
+            <p style="font-size:14px;color:var(--m);line-height:1.6">#LP1040 · Supreme, Cola<br>📍 Pickup: Lot's a
+                Pizza<br>🏠 Drop-off: 12 Rizal St, Brgy. San Jose<br>💵 Collect ₱488 (cash)</p>
+            <div class="map" style="height:140px"><b style="left:20%;top:55%">🍕</b><b
+                    style="left:72%;top:25%">🏠</b><small>Route placeholder</small></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm g"
+                    onclick="toast('Delivery accepted')">Accept</button><button class="btn sm y"
+                    onclick="toast('Marked picked up')">Picked up</button><button class="btn sm"
+                    onclick="toast('Opening map…')">🗺 Open map</button><button class="btn sm o"
+                    onclick="toast('Calling customer…')">📞 Call</button><button class="btn sm g"
+                    onclick="toast('Delivered! +₱49')">Delivered</button></div>
+        </div>
+    </div>
+
+    <div class="toast" id="ts"></div>
+    <script src="app.js"></script>
+    <script>
+        guard('rider'); $('who').textContent = user().name;
+        const P = 'r', TABS = [['home', 'Deliveries']];
+        function tab(t) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id == P + '-' + t)); $('tabs').innerHTML = TABS.map(x => `<button class="${x[0] == t ? 'on' : ''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join(''); scrollTo(0, 0) }
+        tab(TABS[0][0]);
+
+    </script>
+</body>
+
+</html>
