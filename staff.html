@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Order board – Lot's a Pizza</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge a">Staff</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button></header>
+<div class="v on" id="s-board"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px"><h1 style="font-size:34px;margin-right:auto">Order board</h1>
+<span class="pill b">Auto-accept on</span><span id="pc" class="pill"></span><span style="font-size:14px">Busy mode</span><button class="sw" id="bz" onclick="this.classList.toggle('on');toast(this.classList.contains('on')?'Busy mode on: auto-accept paused':'Busy mode off')"></button></div>
+<div class="board" id="bd"></div></div><div class="toast" id="ts"></div><div id="slip"></div>
+<script src="app.js"></script><script>
+guard('staff');$('who').textContent=user().name;
+const P='s',TABS=[['board','Orders']];
+function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0);setTimeout(()=>(window.MAPS||[]).forEach(m=>m.invalidateSize()),60)}
+tab(TABS[0][0]);
+const RID=[{n:'Ben R.',r:4.8,a:1},{n:'Mark D.',r:4.6,a:0}],LIM=10;
+const COLS=[['review','Needs review'],['preparing','Preparing'],['ready','Ready for pickup'],['out','Out for delivery']];
+/* SAMPLE DATA. PHP replaces OS and RID with real orders and online riders. */
+let OS=[{id:'LP1045',c:'review',why:'GCash payment not confirmed yet',who:'Ana Reyes',ph:'0917 111 2222',addr:'Brgy. Payompon (6.2 km)',items:'1× Family Combo',total:999,pay:'GCash',paid:false,note:'Blue gate'},
+{id:'LP1044',c:'preparing',who:'Juan Dela Cruz',ph:'0917 123 4567',addr:'12 Rizal St, Brgy. San Jose (1.3 km)',items:'2× Pepperoni, 1× Garlic Bread',total:866,pay:'Cash on delivery',paid:true},
+{id:'LP1043',c:'ready',who:'Mia Santos',ph:'0918 222 3333',addr:'Poblacion (0.8 km)',items:'1× Supreme, 1× Cola',total:488,pay:'Cash on delivery',paid:true},
+{id:'LP1042',c:'out',who:'Leo Cruz',ph:'0919 333 4444',addr:'Brgy. Tayamaan (3.1 km)',items:'1× Duo Combo',total:599,pay:'GCash',paid:true,rider:'Ben R.'}];
+const find=id=>OS.find(o=>o.id==id);
+function acts(o){const b=(t,f,c)=>`<button class="btn sm ${c||''}" onclick="${f}">${t}</button>`;let s='';
+if(o.pay=='GCash'&&!o.paid)s+=b('Mark as paid',`pay('${o.id}')`,'y')+b('View screenshot',"toast('Opening payment screenshot…')",'o');
+if(o.c=='review')s+=b('Accept',`mv('${o.id}','preparing')`,'g')+b('Reject',`rej('${o.id}')`,'o');
+if(o.c=='preparing')s+=b('Mark ready',`mv('${o.id}','ready')`,'y');
+if(o.c=='ready')s+=`<select id="as-${o.id}" style="width:auto;padding:7px">${RID.map(r=>`<option value="${r.n}">${r.n} · ★${r.r} · ${r.a} active</option>`).join('')}</select>`+b('Assign',`asg('${o.id}')`,'g');
+if(o.c=='out')s+=`<span class="pill b">🛵 ${o.rider}</span>`;
+return s+(o.c!='review'?b('🖨 Print',`prn('${o.id}')`,'o'):'')}
+function card(o){return `<div class="oc"><b>#${o.id}</b> <span class="pill ${o.pay=='GCash'&&!o.paid?'r':'b'}">${o.pay}${o.pay=='GCash'?(o.paid?' · paid':' · waiting'):''}</span><br>${o.who} · ${o.ph}<br>📍 ${o.addr}<br>${o.items} · <b>${peso(o.total)}</b>${o.note?'<br>📝 '+o.note:''}${o.why?`<br><span style="color:var(--y)">⚠ ${o.why}</span>`:''}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center">${acts(o)}</div></div>`}
+function render(){$('bd').innerHTML=COLS.map(([k,t])=>{const L=OS.filter(o=>o.c==k);return `<div class="col"><h3>${t}<span class="pill">${L.length}</span></h3>${L.map(card).join('')||'<p style="color:var(--m);font-size:13px">No orders</p>'}</div>`}).join('');const n=OS.filter(o=>o.c=='preparing').length;$('pc').textContent=n+' / '+LIM+' preparing';$('pc').className='pill '+(n>=LIM?'r':'b')}
+function mv(id,c){const o=find(id);if(o.pay=='GCash'&&!o.paid)return toast('Confirm the GCash payment first');o.c=c;delete o.why;render();toast('Order #'+id+' moved')}
+function pay(id){const o=find(id);o.paid=true;delete o.why;render();toast('Marked as paid')}
+function rej(id){OS=OS.filter(o=>o.id!=id);render();toast('Order rejected. The customer is notified.')}
+function asg(id){const o=find(id),n=$('as-'+id).value;o.rider=n;o.c='out';render();toast('Sent to '+n+'. Waiting for the rider to accept.')}
+function prn(id){const o=find(id);$('slip').innerHTML=`<b>LOT'S A PIZZA</b><br>Order #${o.id}<br>------------------------<br>${o.items}<br>------------------------<br>Total: ${peso(o.total)}<br>Pay: ${o.pay}${o.pay=='GCash'?(o.paid?' (paid)':' (NOT PAID)'):''}<br>------------------------<br>${o.who}<br>${o.ph}<br>${o.addr}<br>${o.note?'Note: '+o.note:''}`;print()}
+render();
+</script></body></html>

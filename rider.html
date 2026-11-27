@@ -1,51 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Rider app – Lot's a Pizza</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-    <header>
-        <div class="logo">Lot's a Pizza</div>
-        <div class="tabs" id="tabs"></div><span class="badge r">Rider</span><span id="who"
-            style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button>
-    </header>
-
-    <div class="v on" id="r-home" style="max-width:520px;margin:auto">
-        <div class="pnl" style="display:flex;justify-content:space-between;align-items:center">
-            <div>
-                <h3>Ben R.</h3><span style="color:var(--m);font-size:13px">Earned today ₱640 · 7 trips</span>
-            </div><button class="sw on" id="sw"
-                onclick="this.classList.toggle('on');toast(this.classList.contains('on')?'You are online':'You are offline')"></button>
-        </div>
-        <div class="pnl">
-            <h3>New delivery <span class="pill">₱49 fee</span></h3>
-            <p style="font-size:14px;color:var(--m);line-height:1.6">#LP1040 · Supreme, Cola<br>📍 Pickup: Lot's a
-                Pizza<br>🏠 Drop-off: 12 Rizal St, Brgy. San Jose<br>💵 Collect ₱488 (cash)</p>
-            <div class="map" style="height:140px"><b style="left:20%;top:55%">🍕</b><b
-                    style="left:72%;top:25%">🏠</b><small>Route placeholder</small></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm g"
-                    onclick="toast('Delivery accepted')">Accept</button><button class="btn sm y"
-                    onclick="toast('Marked picked up')">Picked up</button><button class="btn sm"
-                    onclick="toast('Opening map…')">🗺 Open map</button><button class="btn sm o"
-                    onclick="toast('Calling customer…')">📞 Call</button><button class="btn sm g"
-                    onclick="toast('Delivered! +₱49')">Delivered</button></div>
-        </div>
-    </div>
-
-    <div class="toast" id="ts"></div>
-    <script src="app.js"></script>
-    <script>
-        guard('rider'); $('who').textContent = user().name;
-        const P = 'r', TABS = [['home', 'Deliveries']];
-        function tab(t) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id == P + '-' + t)); $('tabs').innerHTML = TABS.map(x => `<button class="${x[0] == t ? 'on' : ''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join(''); scrollTo(0, 0) }
-        tab(TABS[0][0]);
-
-    </script>
-</body>
-
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rider app – Lot's a Pizza</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge r">Rider</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button></header>
+<div class="v on" id="r-home" style="max-width:560px;margin:auto"><div class="pnl" style="display:flex;justify-content:space-between;align-items:center"><div><h3 id="rn"></h3><span id="gs" style="color:var(--m);font-size:13px">You are offline</span></div><button class="sw" id="sw" onclick="goOnline(this)"></button></div><div id="job"></div></div>
+<div class="v" id="r-history" style="max-width:560px;margin:auto"><h1 style="font-size:32px;margin-bottom:14px">My history</h1><div class="stats"><div><b>★ 4.8</b><span>Average rating</span></div><div><b>132</b><span>Trips</span></div><div><b>₱0</b><span>Earned today</span></div></div>
+<div class="pnl"><h3>Recent trips</h3><div class="addr"><div><b>#LP1040</b> · Poblacion<br><small style="color:var(--m)">Nov 25 · ₱39 fee</small></div><span class="pill b">★ 5</span></div><div class="addr"><div><b>#LP1036</b> · Brgy. Tayamaan<br><small style="color:var(--m)">Nov 24 · ₱59 fee</small></div><span class="pill b">★ 4</span></div></div></div><div class="ov" id="dc"><div class="box"><h2>Decline this delivery?</h2><label>Reason</label><select id="dr"><option>Too far</option><option>Motorcycle problem</option><option>I am on another delivery</option><option>Other</option></select><br><br><button class="btn" onclick="cl();decline()">Decline</button> <button class="sm" onclick="cl()">Back</button></div></div><div class="toast" id="ts"></div><div id="slip"></div>
+<script src="app.js"></script><script>
+guard('rider');$('who').textContent=user().name;
+const P='r',TABS=[['home','Deliveries'],['history','History']];
+function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0);setTimeout(()=>(window.MAPS||[]).forEach(m=>m.invalidateSize()),60)}
+tab(TABS[0][0]);
+$('rn').textContent=user().name;
+/* SAMPLE DATA. PHP gives the rider the order the Staff assigned. The delivery code is checked on the server. */
+const ORD={id:'LP1042',home:[13.2310,120.6050],who:'Juan Dela Cruz',ph:'0917 123 4567',addr:'12 Rizal St, Brgy. San Jose',pay:'Cash on delivery',collect:827,fee:39,items:'2× Pepperoni, 1× Garlic Bread',code:'4821'};
+let stage=0,rm,me,meM,watch,lock;
+function goOnline(b){b.classList.toggle('on');const on=b.classList.contains('on');
+if(!on){navigator.geolocation&&watch&&navigator.geolocation.clearWatch(watch);lock&&lock.release&&lock.release();$('gs').textContent='You are offline';return toast('You are offline')}
+if(!navigator.geolocation){$('gs').textContent='This browser has no GPS';return}
+$('gs').textContent='Finding your location…';
+watch=navigator.geolocation.watchPosition(p=>{me=[p.coords.latitude,p.coords.longitude];$('gs').textContent='🟢 Sharing your location';if(rm){meM?meM.setLatLng(me):meM=L.marker(me,{icon:ic('🛵')}).addTo(rm)} /* PHP: send me to the server here */},()=>{$('gs').textContent='Location blocked. Allow it in the browser settings.'},{enableHighAccuracy:true,maximumAge:3000});
+if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>lock=l).catch(()=>{});toast('You are online. Keep this page open.')}
+function job(){const o=ORD,el=$('job');if(stage==-1||stage==4){el.innerHTML=`<div class="pnl" style="text-align:center;color:var(--m)"><p style="font-size:40px">🛵</p><p>${stage==4?'Delivered! You earned '+peso(o.fee)+'.':'No active delivery.'}<br>Wait for the shop to assign you an order.</p></div>`;return}
+const steps=['Assigned','Go to shop','On the way'];
+let h=`<div class="pnl"><h3>Order #${o.id} <span class="pill">${stage==0?'New assignment':stage==1?'Go to shop':'Deliver now'}</span></h3><p style="font-size:14px;color:var(--m);line-height:1.7">${o.items}<br>🏠 ${o.addr}<br>👤 ${o.who}<br>💵 ${o.pay}${o.pay=='Cash on delivery'?' · collect '+peso(o.collect):''}<br>Your fee: ${peso(o.fee)}</p>`;
+if(stage>0)h+=`<div class="lmap" id="rmap" style="height:230px"></div>`;
+if(stage==0)h+=`<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm g" onclick="stage=1;job()">Accept</button><button class="btn sm o" onclick="op('dc')">Decline</button></div>`;
+if(stage==1)h+=`<p style="font-size:13px;color:var(--m)">📍 Go to Lot's a Pizza and collect the order.</p><button class="btn sm y" onclick="stage=2;job()">Picked up</button>`;
+if(stage==2)h+=`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><a class="btn sm" style="text-decoration:none" target="_blank" href="https://www.openstreetmap.org/directions?to=${o.home[0]},${o.home[1]}">🗺 Open directions</a><a class="btn sm o" style="text-decoration:none" href="tel:${o.ph.replace(/\s/g,'')}">📞 Call customer</a></div><label>Delivery code from the customer</label><input id="cd" inputmode="numeric" maxlength="4" placeholder="4 digits"><br><br><button class="btn sm g" onclick="done()">Delivered</button>`;
+el.innerHTML=h+'</div>';
+if(stage>0){rm=mapInit('rmap',o.home,14);if(rm){L.marker(SET.shop,{icon:ic('🍕')}).addTo(rm);L.marker(o.home,{icon:ic('🏠')}).addTo(rm);if(me)meM=L.marker(me,{icon:ic('🛵')}).addTo(rm);rm.fitBounds(L.latLngBounds([SET.shop,o.home]),{padding:[40,40]})}}}
+function decline(){stage=-1;job();toast('Returned to the shop for reassignment')}
+function done(){if($('cd').value!=ORD.code)return toast('Wrong code. Ask the customer for the 4-digit code.');stage=4;job();toast('Delivered! +'+peso(ORD.fee))}
+job();
+</script></body></html>
