@@ -1,35 +1,357 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin panel – Lot's a Pizza</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script><link rel="stylesheet" href="style.css"></head><body>
-<header><div class="logo">Lot's a Pizza</div><div class="tabs" id="tabs"></div><span class="badge a">Admin</span><span id="who" style="font-size:14px;color:var(--m)"></span><button class="sm" onclick="logout()">Log out</button></header>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Admin panel – Lot's a Pizza</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo">Lot's a Pizza</div>
+      <div class="tabs" id="tabs"></div>
+      <span class="badge a">Admin</span
+      ><span id="who" style="font-size: 14px; color: var(--m)"></span
+      ><button class="sm" onclick="logout()">Log out</button>
+    </header>
 
-<div class="v on" id="a-dash"><h1 style="font-size:36px;margin-bottom:18px">Overview</h1>
-<div class="stats"><div><b>—</b><span>Sales today</span></div><div><b>—</b><span>Orders today</span></div><div><b>—</b><span>Riders online</span></div><div><b>—</b><span>Rider applications</span></div></div>
-<div class="pnl"><h3>Shop status</h3><div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><span>Shop open</span><button class="sw on" onclick="this.classList.toggle('on');toast(this.classList.contains('on')?'Shop is open':'Shop is closed. Customers cannot check out.')"></button><span>Busy mode</span><button class="sw" onclick="this.classList.toggle('on');toast('Busy mode '+(this.classList.contains('on')?'on':'off'))"></button><a href="staff.html" class="btn sm" style="text-decoration:none">Open order board</a></div></div>
-<div class="pnl"><h3>Reports</h3><div class="tb"><table><tr><th>Date</th><th>Orders</th><th>Sales</th><th>Delivery fees</th><th>Cancelled</th></tr><tr><td colspan="5" style="color:var(--m)">Daily and weekly totals will appear here once orders come in.</td></tr></table></div><br><button class="btn sm o" onclick="toast('Preparing export…')">Export backup</button></div></div>
-<div class="v" id="a-menu"><h1 style="font-size:36px;margin-bottom:18px">Manage menu</h1><div class="pnl"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>Items</h3><button class="btn sm" onclick="op('item')">+ Add item</button></div><div class="tb"><table id="mt"></table></div></div>
-<div class="pnl"><h3>Promo codes</h3><div class="addr"><div><b>LOTS10</b> · 10% off · active</div><button class="sm" onclick="toast('Promo edited')">Edit</button></div><button class="btn sm" onclick="toast('New promo')">+ Add promo</button></div></div>
+    <div class="v on" id="a-dash">
+      <h1 style="font-size: 36px; margin-bottom: 18px">Overview</h1>
+      <div class="stats">
+        <div><b>—</b><span>Sales today</span></div>
+        <div><b>—</b><span>Orders today</span></div>
+        <div><b>—</b><span>Riders online</span></div>
+        <div><b>—</b><span>Rider applications</span></div>
+      </div>
+      <div class="pnl">
+        <h3>Shop status</h3>
+        <div
+          style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap"
+        >
+          <span>Shop open</span
+          ><button
+            class="sw on"
+            onclick="
+              this.classList.toggle('on');
+              toast(
+                this.classList.contains('on')
+                  ? 'Shop is open'
+                  : 'Shop is closed. Customers cannot check out.',
+              );
+            "
+          ></button
+          ><span>Busy mode</span
+          ><button
+            class="sw"
+            onclick="
+              this.classList.toggle('on');
+              toast(
+                'Busy mode ' + (this.classList.contains('on') ? 'on' : 'off'),
+              );
+            "
+          ></button
+          ><a href="staff.html" class="btn sm" style="text-decoration: none"
+            >Open order board</a
+          >
+        </div>
+      </div>
+      <div class="pnl">
+        <h3>Reports</h3>
+        <div class="tb">
+          <table>
+            <tr>
+              <th>Date</th>
+              <th>Orders</th>
+              <th>Sales</th>
+              <th>Delivery fees</th>
+              <th>Cancelled</th>
+            </tr>
+            <tr>
+              <td colspan="5" style="color: var(--m)">
+                Daily and weekly totals will appear here once orders come in.
+              </td>
+            </tr>
+          </table>
+        </div>
+        <br /><button class="btn sm o" onclick="toast('Preparing export…')">
+          Export backup
+        </button>
+      </div>
+    </div>
+    <div class="v" id="a-menu">
+      <h1 style="font-size: 36px; margin-bottom: 18px">Manage menu</h1>
+      <div class="pnl">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+          "
+        >
+          <h3>Items</h3>
+          <button class="btn sm" onclick="op('item')">+ Add item</button>
+        </div>
+        <div class="tb"><table id="mt"></table></div>
+      </div>
+      <div class="pnl">
+        <h3>Promo codes</h3>
+        <div class="addr">
+          <div><b>LOTS10</b> · 10% off · active</div>
+          <button class="sm" onclick="toast('Promo edited')">Edit</button>
+        </div>
+        <button class="btn sm" onclick="toast('New promo')">+ Add promo</button>
+      </div>
+    </div>
 
-<div class="v" id="a-riders"><h1 style="font-size:36px;margin-bottom:18px">Riders</h1>
-<div class="pnl"><h3>Applications</h3><div class="addr"><div><b>Rico Mendoza</b> · Motorcycle · ABC 1234<br><small style="color:var(--m)">0917 555 6666 · applied today</small></div><button class="sm" onclick="toast('Opening ID…')">View ID</button><button class="sm" onclick="toast('Opening license…')">View license</button><button class="btn sm g" onclick="toast('Rider approved')">Approve</button><button class="sm" onclick="toast('Application rejected')">Reject</button></div></div>
-<div class="pnl"><h3>Active riders</h3><div class="addr d"><div><b>Ben R.</b> · ★ 4.8 · 132 trips<br><small style="color:var(--m)">Online · 1 active delivery</small></div><button class="sm" onclick="toast('Rider disabled')">Disable</button></div>
-<div class="addr"><div><b>Mark D.</b> · ★ 4.6 · 98 trips<br><small style="color:var(--m)">Offline</small></div><button class="sm" onclick="toast('Rider disabled')">Disable</button></div></div></div>
-<div class="v" id="a-staff"><h1 style="font-size:36px;margin-bottom:18px">Staff</h1><div class="pnl"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3>Staff accounts</h3><button class="btn sm" onclick="op('as')">+ Add staff</button></div><div class="addr d"><div><b>Maria Lopez</b> · maria@email.com<br><small style="color:var(--m)">Handles orders and rider assignment</small></div><button class="sm" onclick="toast('Password reset sent')">Reset password</button><button class="sm" onclick="toast('Staff disabled')">Disable</button></div></div></div>
-<div class="v" id="a-settings"><h1 style="font-size:36px;margin-bottom:18px">Settings</h1><div class="two"><div>
-<div class="pnl"><h3>Shop hours</h3><div class="fld"><div><label>Opens</label><input type="time" value="10:00"></div><div><label>Closes</label><input type="time" value="23:00"></div></div></div>
-<div class="pnl"><h3>Delivery</h3><div class="fld"><div><label>Delivery area (km)</label><input type="number" value="10"></div><div><label>Free delivery from (₱)</label><input type="number" value="500"></div><div><label>Fee for first 2 km (₱)</label><input type="number" value="39"></div><div><label>Each extra km (₱)</label><input type="number" value="10"></div></div></div>
-<div class="pnl"><h3>Orders</h3><div class="fld"><div><label>Busy when preparing more than</label><input type="number" value="10"></div><div><label>COD limit, new customers (₱)</label><input type="number" value="1000"></div></div></div>
-<div class="pnl"><h3>GCash</h3><label>GCash number</label><input placeholder="09xx xxx xxxx"><label>GCash QR (optional)</label><input type="file" accept="image/*"></div>
-<button class="btn" onclick="toast('Settings saved')">Save settings</button></div>
-<div class="pnl"><h3>Shop location</h3><p style="font-size:13px;color:var(--m)">Tap the map to place the pin exactly on Lot's a Pizza. Delivery distance is measured from here.</p><div class="lmap" id="smap" style="height:380px"></div></div></div></div>
-<div class="ov" id="item"><div class="box"><h2>Add menu item</h2><label>Name</label><input><label>Price (₱)</label><input type="number"><label>Category</label><select><option>Pizza</option><option>Pasta</option><option>Sides</option><option>Drinks</option><option>Combos</option></select><label>Photo (JPG or PNG, shown 4:3)</label><input type="file" id="pf" accept="image/*"><br><br><button class="btn" onclick="const n=this.parentNode.querySelector('input').value.trim()||'New item';savePhoto(n,$('pf').files[0]);cl();toast('Item saved')">Save item</button> <button class="sm" onclick="cl()">Cancel</button></div></div>
-<div class="ov" id="ar"><div class="box"><h2>Add rider</h2><label>Full name</label><input><label>Email</label><input type="email"><label>Temporary password</label><input><br><br><button class="btn" onclick="cl();toast('Rider account created')">Create account</button> <button class="sm" onclick="cl()">Cancel</button></div></div><div class="ov" id="as"><div class="box"><h2>Add staff</h2><label>Full name</label><input><label>Email</label><input type="email"><label>Temporary password</label><input><br><br><button class="btn" onclick="cl();toast('Staff account created')">Create account</button> <button class="sm" onclick="cl()">Cancel</button></div></div><div class="toast" id="ts"></div>
-<script src="app.js"></script><script>
-guard('admin');$('who').textContent=user().name;
-const P='a',TABS=[['dash','Overview'],['menu','Menu'],['riders','Riders'],['staff','Staff'],['settings','Settings']];
-function tab(t){document.querySelectorAll('.v').forEach(v=>v.classList.toggle('on',v.id==P+'-'+t));$('tabs').innerHTML=TABS.map(x=>`<button class="${x[0]==t?'on':''}" onclick="tab('${x[0]}')">${x[1]}</button>`).join('');scrollTo(0,0);setTimeout(()=>(window.MAPS||[]).forEach(m=>m.invalidateSize()),60)}
-tab(TABS[0][0]);
-function mt(){$('mt').innerHTML='<tr><th>Photo</th><th>Item</th><th>Price</th><th>Available</th><th></th></tr>'+M.map(m=>`<tr><td><div class="th" style="width:56px;height:56px;border-radius:12px;background:#000;position:relative;overflow:hidden;display:grid;place-items:center">${art(m)}</div></td><td>${m.n}<br><small style="color:var(--m)">${m.c}</small></td><td>${peso(m.p)}</td><td><button class="sw on" onclick="this.classList.toggle('on')"></button></td><td><label class="btn sm" style="display:inline-block;margin:0;cursor:pointer">Upload photo<input type="file" accept="image/*" hidden onchange="savePhoto('${m.n}',this.files[0],mt)"></label>${photo(m.n)?` <button class="sm" onclick="removePhoto('${m.n}',mt)">Remove</button>`:''}</td></tr>`).join('')}
-mt();
+    <div class="v" id="a-riders">
+      <h1 style="font-size: 36px; margin-bottom: 18px">Riders</h1>
+      <div class="pnl">
+        <h3>Applications</h3>
+        <div class="addr">
+          <div>
+            <b>Rico Mendoza</b> · Motorcycle · ABC 1234<br /><small
+              style="color: var(--m)"
+              >0917 555 6666 · applied today</small
+            >
+          </div>
+          <button class="sm" onclick="toast('Opening ID…')">View ID</button
+          ><button class="sm" onclick="toast('Opening license…')">
+            View license</button
+          ><button class="btn sm g" onclick="toast('Rider approved')">
+            Approve</button
+          ><button class="sm" onclick="toast('Application rejected')">
+            Reject
+          </button>
+        </div>
+      </div>
+      <div class="pnl">
+        <h3>Active riders</h3>
+        <div class="addr d">
+          <div>
+            <b>Ben R.</b> · ★ 4.8 · 132 trips<br /><small
+              style="color: var(--m)"
+              >Online · 1 active delivery</small
+            >
+          </div>
+          <button class="sm" onclick="toast('Rider disabled')">Disable</button>
+        </div>
+        <div class="addr">
+          <div>
+            <b>Mark D.</b> · ★ 4.6 · 98 trips<br /><small
+              style="color: var(--m)"
+              >Offline</small
+            >
+          </div>
+          <button class="sm" onclick="toast('Rider disabled')">Disable</button>
+        </div>
+      </div>
+    </div>
+    <div class="v" id="a-staff">
+      <h1 style="font-size: 36px; margin-bottom: 18px">Staff</h1>
+      <div class="pnl">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+          "
+        >
+          <h3>Staff accounts</h3>
+          <button class="btn sm" onclick="op('as')">+ Add staff</button>
+        </div>
+        <div class="addr d">
+          <div>
+            <b>Maria Lopez</b> · maria@email.com<br /><small
+              style="color: var(--m)"
+              >Handles orders and rider assignment</small
+            >
+          </div>
+          <button class="sm" onclick="toast('Password reset sent')">
+            Reset password</button
+          ><button class="sm" onclick="toast('Staff disabled')">Disable</button>
+        </div>
+      </div>
+    </div>
+    <div class="v" id="a-settings">
+      <h1 style="font-size: 36px; margin-bottom: 18px">Settings</h1>
+      <div class="two">
+        <div>
+          <div class="pnl">
+            <h3>Shop hours</h3>
+            <div class="fld">
+              <div><label>Opens</label><input type="time" value="10:00" /></div>
+              <div>
+                <label>Closes</label><input type="time" value="23:00" />
+              </div>
+            </div>
+          </div>
+          <div class="pnl">
+            <h3>Delivery</h3>
+            <div class="fld">
+              <div>
+                <label>Delivery area (km)</label
+                ><input type="number" value="10" />
+              </div>
+              <div>
+                <label>Free delivery from (₱)</label
+                ><input type="number" value="500" />
+              </div>
+              <div>
+                <label>Fee for first 2 km (₱)</label
+                ><input type="number" value="39" />
+              </div>
+              <div>
+                <label>Each extra km (₱)</label
+                ><input type="number" value="10" />
+              </div>
+            </div>
+          </div>
+          <div class="pnl">
+            <h3>Orders</h3>
+            <div class="fld">
+              <div>
+                <label>Busy when preparing more than</label
+                ><input type="number" value="10" />
+              </div>
+              <div>
+                <label>COD limit, new customers (₱)</label
+                ><input type="number" value="1000" />
+              </div>
+            </div>
+          </div>
+          <div class="pnl">
+            <h3>GCash</h3>
+            <label>GCash number</label
+            ><input placeholder="09xx xxx xxxx" /><label
+              >GCash QR (optional)</label
+            ><input type="file" accept="image/*" />
+          </div>
+          <button class="btn" onclick="toast('Settings saved')">
+            Save settings
+          </button>
+        </div>
+        <div class="pnl">
+          <h3>Shop location</h3>
+          <p style="font-size: 13px; color: var(--m)">
+            Tap the map to place the pin exactly on Lot's a Pizza. Delivery
+            distance is measured from here.
+          </p>
+          <div class="lmap" id="smap" style="height: 380px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="ov" id="item">
+      <div class="box">
+        <h2>Add menu item</h2>
+        <label>Name</label><input /><label>Price (₱)</label
+        ><input type="number" /><label>Category</label
+        ><select>
+          <option>Pizza</option>
+          <option>Pasta</option>
+          <option>Sides</option>
+          <option>Drinks</option>
+          <option>Combos</option></select
+        ><label>Photo (JPG or PNG, shown 4:3)</label
+        ><input type="file" id="pf" accept="image/*" /><br /><br /><button
+          class="btn"
+          onclick="
+            const n =
+              this.parentNode.querySelector('input').value.trim() || 'New item';
+            savePhoto(n, $('pf').files[0]);
+            cl();
+            toast('Item saved');
+          "
+        >
+          Save item
+        </button>
+        <button class="sm" onclick="cl()">Cancel</button>
+      </div>
+    </div>
+    <div class="ov" id="ar">
+      <div class="box">
+        <h2>Add rider</h2>
+        <label>Full name</label><input /><label>Email</label
+        ><input type="email" /><label>Temporary password</label
+        ><input /><br /><br /><button
+          class="btn"
+          onclick="
+            cl();
+            toast('Rider account created');
+          "
+        >
+          Create account
+        </button>
+        <button class="sm" onclick="cl()">Cancel</button>
+      </div>
+    </div>
+    <div class="ov" id="as">
+      <div class="box">
+        <h2>Add staff</h2>
+        <label>Full name</label><input /><label>Email</label
+        ><input type="email" /><label>Temporary password</label
+        ><input /><br /><br /><button
+          class="btn"
+          onclick="
+            cl();
+            toast('Staff account created');
+          "
+        >
+          Create account
+        </button>
+        <button class="sm" onclick="cl()">Cancel</button>
+      </div>
+    </div>
+    <div class="toast" id="ts"></div>
+    <script src="app.js"></script>
+    <script>
+      guard("admin");
+      $("who").textContent = user().name;
+      const P = "a",
+        TABS = [
+          ["dash", "Overview"],
+          ["menu", "Menu"],
+          ["riders", "Riders"],
+          ["staff", "Staff"],
+          ["settings", "Settings"],
+        ];
+      function tab(t) {
+        document
+          .querySelectorAll(".v")
+          .forEach((v) => v.classList.toggle("on", v.id == P + "-" + t));
+        $("tabs").innerHTML = TABS.map(
+          (x) =>
+            `<button class="${x[0] == t ? "on" : ""}" onclick="tab('${x[0]}')">${x[1]}</button>`,
+        ).join("");
+        scrollTo(0, 0);
+        setTimeout(
+          () => (window.MAPS || []).forEach((m) => m.invalidateSize()),
+          60,
+        );
+      }
+      tab(TABS[0][0]);
+      function mt() {
+        $("mt").innerHTML =
+          "<tr><th>Photo</th><th>Item</th><th>Price</th><th>Available</th><th></th></tr>" +
+          M.map(
+            (m) =>
+              `<tr><td><div class="th" style="width:56px;height:56px;border-radius:12px;background:#000;position:relative;overflow:hidden;display:grid;place-items:center">${art(m)}</div></td><td>${m.n}<br><small style="color:var(--m)">${m.c}</small></td><td>${peso(m.p)}</td><td><button class="sw on" onclick="this.classList.toggle('on')"></button></td><td><label class="btn sm" style="display:inline-block;margin:0;cursor:pointer">Upload photo<input type="file" accept="image/*" hidden onchange="savePhoto('${m.n}',this.files[0],mt)"></label>${photo(m.n) ? ` <button class="sm" onclick="removePhoto('${m.n}',mt)">Remove</button>` : ""}</td></tr>`,
+          ).join("");
+      }
+      mt();
 
-const sm=mapInit('smap',SET.shop,15);if(sm){const sp=L.marker(SET.shop,{icon:ic('🍕'),draggable:true}).addTo(sm);sm.on('click',e=>sp.setLatLng(e.latlng))}
-</script></body></html>
+      const sm = mapInit("smap", SET.shop, 15);
+      if (sm) {
+        const sp = L.marker(SET.shop, {
+          icon: ic("🍕"),
+          draggable: true,
+        }).addTo(sm);
+        sm.on("click", (e) => sp.setLatLng(e.latlng));
+      }
+    </script>
+  </body>
+</html>

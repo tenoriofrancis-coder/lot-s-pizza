@@ -1,28 +1,183 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Log in – Lot's a Pizza</title><link rel="stylesheet" href="style.css"></head><body>
-<div class="lg"><div class="l"><div><div class="logo" style="font-size:34px;margin-bottom:10px">Lot's a Pizza</div><div class="st" style="min-height:330px"><div class="pz" id="pz" style="width:300px"><i></i><i></i><i></i></div></div><h1 style="font-size:34px">Hot pizza, lots of it.</h1><p style="color:var(--m);margin-top:8px">Mamburao, Occidental Mindoro</p></div></div>
-<div class="r"><div class="fm"><h2 id="t" style="font-size:30px">Welcome back</h2><div class="seg"><button class="on" id="b1" onclick="mode('in')">Log in</button><button id="b2" onclick="mode('up')">Sign up</button></div>
-<div id="nm" style="display:none"><label>Full name</label><input id="n"></div><label>Email</label><input id="e" type="email" autocomplete="email"><label>Password</label><input id="p" type="password" autocomplete="current-password">
-<div id="ph" style="display:none"><label>Phone</label><input id="pn" inputmode="tel" placeholder="09xx xxx xxxx"></div>
-<div id="rf" style="display:none"><label>Vehicle</label><select id="vh"><option>Motorcycle</option><option>Bicycle</option></select><label>Plate number</label><input id="pl"><label>Photo of your ID</label><input type="file" accept="image/*" id="idf"><label>Photo of your driver's license</label><input type="file" accept="image/*" id="lic"></div>
-<label class="chk" id="cf" style="display:none"><input type="checkbox" id="ck">I agree that Lot's a Pizza may store my name, phone, location and documents to process orders and deliveries.</label>
-<div class="err" id="err"></div><br><button class="btn" style="width:100%" id="go" onclick="submit()">Log in</button>
-<p style="text-align:center;margin-top:18px;font-size:14px;color:var(--m)" id="ap">Want to deliver for us? <a href="#" style="color:var(--y)" onclick="mode('rider');return false">Apply as a rider</a></p></div></div></div>
-<div class="toast" id="ts"></div><script src="app.js"></script><script>
-const u=user();if(u)location.replace(PAGES[u.role]);
-$('pz').insertAdjacentHTML('beforeend',pizza(["#e63b2e","#c9301c"]));let mo='in';
-function mode(m){mo=m;const up=m!='in';$('b1').classList.toggle('on',m=='in');$('b2').classList.toggle('on',m=='up');
-$('nm').style.display=$('ph').style.display=$('cf').style.display=up?'block':'none';$('rf').style.display=m=='rider'?'block':'none';$('ap').style.display=m=='in'?'block':'none';
-$('go').textContent=m=='in'?'Log in':m=='up'?'Create account':'Send application';$('t').textContent=m=='in'?'Welcome back':m=='up'?'Join Lot\'s a Pizza':'Apply as a rider';$('err').textContent='';$('err').style.color='#ff8a7e'}
-function submit(){const e=$('e').value.trim().toLowerCase(),p=$('p').value,A=accts(),E=x=>{$('err').style.color='#ff8a7e';$('err').textContent=x};
-if(!/\S+@\S+\.\S+/.test(e)||p.length<6)return E('Enter a valid email and a password of at least 6 characters.');
-if(mo!='in'){if(!$('n').value.trim())return E('Enter your full name.');if(!/^09\d{9}$/.test($('pn').value.replace(/\s/g,'')))return E('Enter a valid phone number, like 0917 123 4567.');
-if(mo=='rider'&&(!$('pl').value.trim()||!$('idf').files[0]||!$('lic').files[0]))return E('Add your plate number, ID photo and license photo.');
-if(!$('ck').checked)return E('Please agree to the privacy notice.');if(A[e])return E('This email already has an account. Log in instead.');
-const L=ld('lp_accts',{});L[e]={name:$('n').value.trim(),phone:$('pn').value.trim(),pw:p,role:mo=='up'?'customer':'rider',status:mo=='up'?'approved':'pending'};sv('lp_accts',L);
-if(mo=='rider'){mode('in');$('err').style.color='var(--b)';return $('err').textContent='Application sent. The shop will review it. You can log in once it is approved.'}A[e]=L[e]}
-else if(!A[e]||A[e].pw!=p)return E('Wrong email or password.');
-const a=A[e];if(a.status&&a.status!='approved')return E('Your rider application is still being reviewed.');
-sv('lp_user',{name:a.name,email:e,role:a.role});const app={customer:'the ordering page',admin:'the Admin panel',staff:'the order board',rider:'the Rider app'}[a.role];
-$('err').style.color='var(--b)';$('err').textContent='Welcome, '+a.name+'. Opening '+app+'…';setTimeout(()=>location.href=PAGES[a.role],900)}
-</script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Log in – Lot's a Pizza</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="lg">
+      <div class="l">
+        <div>
+          <div class="logo" style="font-size: 34px; margin-bottom: 10px">
+            Lot's a Pizza
+          </div>
+          <div class="st" style="min-height: 330px">
+            <div class="pz" id="pz" style="width: 300px">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+          <h1 style="font-size: 34px">Hot pizza, lots of it.</h1>
+          <p style="color: var(--m); margin-top: 8px">
+            Mamburao, Occidental Mindoro
+          </p>
+        </div>
+      </div>
+      <div class="r">
+        <div class="fm">
+          <h2 id="t" style="font-size: 30px">Welcome back</h2>
+          <div class="seg">
+            <button class="on" id="b1" onclick="mode('in')">Log in</button
+            ><button id="b2" onclick="mode('up')">Sign up</button>
+          </div>
+          <div id="nm" style="display: none">
+            <label>Full name</label><input id="n" />
+          </div>
+          <label>Email</label
+          ><input id="e" type="email" autocomplete="email" /><label
+            >Password</label
+          ><input id="p" type="password" autocomplete="current-password" />
+          <div id="ph" style="display: none">
+            <label>Phone</label
+            ><input id="pn" inputmode="tel" placeholder="09xx xxx xxxx" />
+          </div>
+          <div id="rf" style="display: none">
+            <label>Vehicle</label
+            ><select id="vh">
+              <option>Motorcycle</option>
+              <option>Bicycle</option></select
+            ><label>Plate number</label><input id="pl" /><label
+              >Photo of your ID</label
+            ><input type="file" accept="image/*" id="idf" /><label
+              >Photo of your driver's license</label
+            ><input type="file" accept="image/*" id="lic" />
+          </div>
+          <label class="chk" id="cf" style="display: none"
+            ><input type="checkbox" id="ck" />I agree that Lot's a Pizza may
+            store my name, phone, location and documents to process orders and
+            deliveries.</label
+          >
+          <div class="err" id="err"></div>
+          <br /><button
+            class="btn"
+            style="width: 100%"
+            id="go"
+            onclick="submit()"
+          >
+            Log in
+          </button>
+          <p
+            style="
+              text-align: center;
+              margin-top: 18px;
+              font-size: 14px;
+              color: var(--m);
+            "
+            id="ap"
+          >
+            Want to deliver for us?
+            <a
+              href="#"
+              style="color: var(--y)"
+              onclick="
+                mode('rider');
+                return false;
+              "
+              >Apply as a rider</a
+            >
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="ts"></div>
+    <script src="app.js"></script>
+    <script>
+      const u = user();
+      if (u) location.replace(PAGES[u.role]);
+      $("pz").insertAdjacentHTML("beforeend", pizza(["#e63b2e", "#c9301c"]));
+      let mo = "in";
+      function mode(m) {
+        mo = m;
+        const up = m != "in";
+        $("b1").classList.toggle("on", m == "in");
+        $("b2").classList.toggle("on", m == "up");
+        $("nm").style.display =
+          $("ph").style.display =
+          $("cf").style.display =
+            up ? "block" : "none";
+        $("rf").style.display = m == "rider" ? "block" : "none";
+        $("ap").style.display = m == "in" ? "block" : "none";
+        $("go").textContent =
+          m == "in"
+            ? "Log in"
+            : m == "up"
+              ? "Create account"
+              : "Send application";
+        $("t").textContent =
+          m == "in"
+            ? "Welcome back"
+            : m == "up"
+              ? "Join Lot's a Pizza"
+              : "Apply as a rider";
+        $("err").textContent = "";
+        $("err").style.color = "#ff8a7e";
+      }
+      function submit() {
+        const e = $("e").value.trim().toLowerCase(),
+          p = $("p").value,
+          A = accts(),
+          E = (x) => {
+            $("err").style.color = "#ff8a7e";
+            $("err").textContent = x;
+          };
+        if (!/\S+@\S+\.\S+/.test(e) || p.length < 6)
+          return E(
+            "Enter a valid email and a password of at least 6 characters.",
+          );
+        if (mo != "in") {
+          if (!$("n").value.trim()) return E("Enter your full name.");
+          if (!/^09\d{9}$/.test($("pn").value.replace(/\s/g, "")))
+            return E("Enter a valid phone number, like 0917 123 4567.");
+          if (
+            mo == "rider" &&
+            (!$("pl").value.trim() || !$("idf").files[0] || !$("lic").files[0])
+          )
+            return E("Add your plate number, ID photo and license photo.");
+          if (!$("ck").checked) return E("Please agree to the privacy notice.");
+          if (A[e])
+            return E("This email already has an account. Log in instead.");
+          const L = ld("lp_accts", {});
+          L[e] = {
+            name: $("n").value.trim(),
+            phone: $("pn").value.trim(),
+            pw: p,
+            role: mo == "up" ? "customer" : "rider",
+            status: mo == "up" ? "approved" : "pending",
+          };
+          sv("lp_accts", L);
+          if (mo == "rider") {
+            mode("in");
+            $("err").style.color = "var(--b)";
+            return ($("err").textContent =
+              "Application sent. The shop will review it. You can log in once it is approved.");
+          }
+          A[e] = L[e];
+        } else if (!A[e] || A[e].pw != p) return E("Wrong email or password.");
+        const a = A[e];
+        if (a.status && a.status != "approved")
+          return E("Your rider application is still being reviewed.");
+        sv("lp_user", { name: a.name, email: e, role: a.role });
+        const app = {
+          customer: "the ordering page",
+          admin: "the Admin panel",
+          staff: "the order board",
+          rider: "the Rider app",
+        }[a.role];
+        $("err").style.color = "var(--b)";
+        $("err").textContent = "Welcome, " + a.name + ". Opening " + app + "…";
+        setTimeout(() => (location.href = PAGES[a.role]), 900);
+      }
+    </script>
+  </body>
+</html>
