@@ -36,9 +36,13 @@ try {
 /* =========================================================
    LOGIN / SIGN UP / RIDER APPLICATION
    ========================================================= */
-function valid_phone($p) { return preg_match('/^09\d{9}$/', preg_replace('/\s/', '', $p)); }
+function valid_phone($p)
+{
+    return preg_match('/^09\d{9}$/', preg_replace('/\s/', '', $p));
+}
 
-function a_login() {
+function a_login()
+{
     $e = strtolower(trim($_POST['email'] ?? ''));
     $p = $_POST['password'] ?? '';
     $ip = $_SERVER['REMOTE_ADDR'] ?? '';
@@ -58,7 +62,8 @@ function a_login() {
     jout(['ok' => 1, 'name' => $u['name'], 'role' => $u['role'], 'url' => home_for($u['role'])]);
 }
 
-function a_register() {
+function a_register()
+{
     $mode = ($_POST['mode'] ?? '') === 'rider' ? 'rider' : 'customer';
     $e = strtolower(trim($_POST['email'] ?? ''));
     $p = $_POST['password'] ?? '';
@@ -80,8 +85,10 @@ function a_register() {
     }
     $pdo = db();
     $pdo->beginTransaction();
-    q('INSERT INTO users(role,name,email,phone,passwordHash,status,privacyAcceptedAt) VALUES(?,?,?,?,?,?,NOW())',
-        [$mode, $name, $e, $phone, password_hash($p, PASSWORD_DEFAULT), $mode === 'rider' ? 'pending' : 'active']);
+    q(
+        'INSERT INTO users(role,name,email,phone,passwordHash,status,privacyAcceptedAt) VALUES(?,?,?,?,?,?,NOW())',
+        [$mode, $name, $e, $phone, password_hash($p, PASSWORD_DEFAULT), $mode === 'rider' ? 'pending' : 'active']
+    );
     $uid = (int)$pdo->lastInsertId();
     if ($mode === 'rider') {
         $veh = ($_POST['vehicle'] ?? '') === 'Bicycle' ? 'bicycle' : 'motorcycle';
@@ -98,7 +105,8 @@ function a_register() {
 /* =========================================================
    CUSTOMER
    ========================================================= */
-function a_update_profile() {
+function a_update_profile()
+{
     $u = me();
     $name = trim($_POST['name'] ?? '');
     $phone = preg_replace('/\s/', '', $_POST['phone'] ?? '');
@@ -109,21 +117,26 @@ function a_update_profile() {
 }
 
 
-function a_save_address() {
+function a_save_address()
+{
     $u = me();
     $label = trim($_POST['label'] ?? '') ?: 'Home';
     $det = trim($_POST['details'] ?? '');
-    $lat = (float)($_POST['lat'] ?? 0); $lng = (float)($_POST['lng'] ?? 0);
+    $lat = (float)($_POST['lat'] ?? 0);
+    $lng = (float)($_POST['lng'] ?? 0);
     if ($det === '') fail('Add your house number or landmark.');
     if (!$lat || !$lng || abs($lat) > 90 || abs($lng) > 180) fail('Tap the map or search to place your pin.');
     if (km_between(settings_js()['shop'], [$lat, $lng]) > (float)setting('radiusKm', 10)) fail('That pin is outside our delivery area.');
     $first = !one('SELECT id FROM customerAddresses WHERE userId=?', [$u['id']]);
-    q('INSERT INTO customerAddresses(userId,label,details,lat,lng,isDefault) VALUES(?,?,?,?,?,?)',
-        [$u['id'], mb_substr($label, 0, 40), mb_substr($det, 0, 255), $lat, $lng, $first ? 1 : 0]);
+    q(
+        'INSERT INTO customerAddresses(userId,label,details,lat,lng,isDefault) VALUES(?,?,?,?,?,?)',
+        [$u['id'], mb_substr($label, 0, 40), mb_substr($det, 0, 255), $lat, $lng, $first ? 1 : 0]
+    );
     jout(['ok' => 1, 'locs' => addr_list($u['id'])]);
 }
 
-function a_delete_address() {
+function a_delete_address()
+{
     $u = me();
     q('DELETE FROM customerAddresses WHERE id=? AND userId=?', [(int)$_POST['id'], $u['id']]);
     if (!one('SELECT id FROM customerAddresses WHERE userId=? AND isDefault=1', [$u['id']])) {
@@ -132,7 +145,8 @@ function a_delete_address() {
     jout(['ok' => 1, 'locs' => addr_list($u['id'])]);
 }
 
-function a_default_address() {
+function a_default_address()
+{
     $u = me();
     $a = one('SELECT id FROM customerAddresses WHERE id=? AND userId=?', [(int)$_POST['id'], $u['id']]);
     if (!$a) fail('Address not found.');
@@ -141,8 +155,10 @@ function a_default_address() {
 }
 
 /* Server-side price. The browser's numbers are never trusted. */
-function build_quote($items, $addr, $code) {
-    $lines = []; $sub = 0.0;
+function build_quote($items, $addr, $code)
+{
+    $lines = [];
+    $sub = 0.0;
     foreach ($items as $it) {
         $qty = (int)($it['qty'] ?? 0);
         if ($qty < 1 || $qty > 50) continue;
@@ -156,7 +172,8 @@ function build_quote($items, $addr, $code) {
     $d = km_between(settings_js()['shop'], [(float)$addr['lat'], (float)$addr['lng']]);
     $fee = fee_for($d, $sub);
     if ($fee === null) return ['error' => sprintf('Sorry, %.1f km is outside our %s km delivery area.', $d, (string)(float)setting('radiusKm', 10))];
-    $disc = 0.0; $promo = null;
+    $disc = 0.0;
+    $promo = null;
     $code = strtoupper(trim($code));
     if ($code !== '') {
         $p = one('SELECT * FROM promoCodes WHERE code=? AND isActive=1', [$code]);
@@ -170,21 +187,24 @@ function build_quote($items, $addr, $code) {
     return ['lines' => $lines, 'sub' => $sub, 'dist' => $d, 'fee' => (float)$fee, 'disc' => $disc, 'total' => max(0, $sub + $fee - $disc), 'promo' => $promo];
 }
 
-function quote_input($uid) {
+function quote_input($uid)
+{
     $items = json_decode($_POST['items'] ?? '[]', true) ?: [];
     $addr = one('SELECT * FROM customerAddresses WHERE id=? AND userId=?', [(int)($_POST['addressId'] ?? 0), $uid]);
     if (!$addr) return [null, ['error' => 'Choose a delivery location first.']];
     return [$addr, build_quote($items, $addr, $_POST['promo'] ?? '')];
 }
 
-function a_quote() {
+function a_quote()
+{
     $u = me();
     [$addr, $Q] = quote_input($u['id']);
     if (isset($Q['error'])) jout(['ok' => 0, 'error' => $Q['error']]);
     jout(['ok' => 1, 'sub' => $Q['sub'], 'fee' => $Q['fee'], 'disc' => $Q['disc'], 'total' => $Q['total'], 'dist' => round($Q['dist'], 1)]);
 }
 
-function a_place_order() {
+function a_place_order()
+{
     $u = me();
     if (!shop_is_open()) fail('The shop is closed right now. Opening hours: ' . setting('openTime', '10:00') . ' to ' . setting('closeTime', '23:00') . '.');
     [$addr, $Q] = quote_input($u['id']);
@@ -210,14 +230,36 @@ function a_place_order() {
         $promoId = null;
         if ($Q['promo']) {
             $r = q('UPDATE promoCodes SET usedCount=usedCount+1 WHERE id=? AND (maxUses IS NULL OR usedCount<maxUses)', [$Q['promo']['id']]);
-            if ($r->rowCount() !== 1) { $pdo->rollBack(); fail('This promo code has been used up.'); }
+            if ($r->rowCount() !== 1) {
+                $pdo->rollBack();
+                fail('This promo code has been used up.');
+            }
             $promoId = (int)$Q['promo']['id'];
         }
-        q('INSERT INTO orders(orderNo,customerId,status,reviewReason,addrLabel,addrDetails,addrLat,addrLng,distanceKm,subtotal,deliveryFee,discount,total,promoId,paymentMethod,paymentStatus,note,deliveryCode)
+        q(
+            'INSERT INTO orders(orderNo,customerId,status,reviewReason,addrLabel,addrDetails,addrLat,addrLng,distanceKm,subtotal,deliveryFee,discount,total,promoId,paymentMethod,paymentStatus,note,deliveryCode)
            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-            ['T' . bin2hex(random_bytes(5)), $u['id'], $why ? 'needsReview' : 'received', $why, $addr['label'], $addr['details'], $addr['lat'], $addr['lng'],
-                round($Q['dist'], 2), $Q['sub'], $Q['fee'], $Q['disc'], $Q['total'], $promoId, $pay, $pay === 'gcash' ? 'waiting' : 'unpaid',
-                mb_substr(trim($_POST['note'] ?? ''), 0, 255) ?: null, str_pad((string)random_int(0, 9999), 4, '0', STR_PAD_LEFT)]);
+            [
+                'T' . bin2hex(random_bytes(5)),
+                $u['id'],
+                $why ? 'needsReview' : 'received',
+                $why,
+                $addr['label'],
+                $addr['details'],
+                $addr['lat'],
+                $addr['lng'],
+                round($Q['dist'], 2),
+                $Q['sub'],
+                $Q['fee'],
+                $Q['disc'],
+                $Q['total'],
+                $promoId,
+                $pay,
+                $pay === 'gcash' ? 'waiting' : 'unpaid',
+                mb_substr(trim($_POST['note'] ?? ''), 0, 255) ?: null,
+                str_pad((string)random_int(0, 9999), 4, '0', STR_PAD_LEFT)
+            ]
+        );
         $oid = (int)$pdo->lastInsertId();
         q('UPDATE orders SET orderNo=? WHERE id=?', ['LP' . (1000 + $oid), $oid]);
         foreach ($Q['lines'] as $l) {
@@ -225,17 +267,22 @@ function a_place_order() {
         }
         order_event($oid, $why ? 'needsReview' : 'received', $u['id'], $why);
         $pdo->commit();
-    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     jout(['ok' => 1, 'orderNo' => 'LP' . (1000 + $oid), 'gcash' => $pay === 'gcash']);
 }
 
-function own_order($uid) {
+function own_order($uid)
+{
     $o = one('SELECT * FROM orders WHERE orderNo=? AND customerId=?', [$_POST['orderNo'] ?? '', $uid]);
     if (!$o) fail('Order not found.', 404);
     return $o;
 }
 
-function a_cancel_order() {
+function a_cancel_order()
+{
     $u = me();
     $o = own_order($u['id']);
     $r = q("UPDATE orders SET status='cancelled', cancelledBy='customer', cancelReason='Cancelled by customer', paymentStatus=IF(paymentStatus='paid','refunded',paymentStatus)
@@ -246,7 +293,8 @@ function a_cancel_order() {
     jout(['ok' => 1]);
 }
 
-function a_upload_gcash() {
+function a_upload_gcash()
+{
     $u = me();
     $o = own_order($u['id']);
     if ($o['paymentMethod'] !== 'gcash' || $o['paymentStatus'] === 'paid') fail('No payment is needed for this order.');
@@ -257,16 +305,20 @@ function a_upload_gcash() {
     jout(['ok' => 1]);
 }
 
-function a_rate_order() {
+function a_rate_order()
+{
     $u = me();
     $o = own_order($u['id']);
     if ($o['status'] !== 'delivered') fail('You can rate an order after it is delivered.');
     if (one('SELECT id FROM orderRatings WHERE orderId=?', [$o['id']])) fail('You already rated this order.');
-    $food = (int)($_POST['food'] ?? 0); $rid = (int)($_POST['rider'] ?? 0);
+    $food = (int)($_POST['food'] ?? 0);
+    $rid = (int)($_POST['rider'] ?? 0);
     if ($food < 1 || $food > 5) fail('Tap the stars to rate the food.');
     if ($rid && ($rid < 1 || $rid > 5)) fail('Invalid rider rating.');
-    q('INSERT INTO orderRatings(orderId,customerId,riderId,foodRating,foodComment,riderRating,riderComment) VALUES(?,?,?,?,?,?,?)',
-        [$o['id'], $u['id'], $o['riderId'], $food, mb_substr(trim($_POST['comment'] ?? ''), 0, 255) ?: null, $rid ?: null, null]);
+    q(
+        'INSERT INTO orderRatings(orderId,customerId,riderId,foodRating,foodComment,riderRating,riderComment) VALUES(?,?,?,?,?,?,?)',
+        [$o['id'], $u['id'], $o['riderId'], $food, mb_substr(trim($_POST['comment'] ?? ''), 0, 255) ?: null, $rid ?: null, null]
+    );
     if ($o['riderId'] && $rid) {
         q('UPDATE riderProfiles SET ratingAvg=((ratingAvg*ratingCount)+?)/(ratingCount+1), ratingCount=ratingCount+1 WHERE userId=?', [$rid, $o['riderId']]);
     }
@@ -274,7 +326,8 @@ function a_rate_order() {
 }
 
 /* Customer page asks this every few seconds: has the status moved, where is the rider? */
-function a_order_status() {
+function a_order_status()
+{
     $u = me();
     $o = own_order($u['id']);
     $pos = null;
@@ -288,21 +341,29 @@ function a_order_status() {
 /* =========================================================
    STAFF ORDER BOARD
    ========================================================= */
-function a_board() { jout(board_data()); }
+function a_board()
+{
+    jout(board_data());
+}
 
-function staff_order() {
+function staff_order()
+{
     $o = one('SELECT * FROM orders WHERE orderNo=?', [$_POST['orderNo'] ?? '']);
     if (!$o) fail('Order not found.', 404);
     return $o;
 }
 
-function a_st_busy() {
+function a_st_busy()
+{
     set_setting('busyMode', empty($_POST['on']) ? '0' : '1');
     jout(['ok' => 1]);
 }
 
-function a_st_move() {
-    $u = me(); $o = staff_order(); $to = $_POST['to'] ?? '';
+function a_st_move()
+{
+    $u = me();
+    $o = staff_order();
+    $to = $_POST['to'] ?? '';
     if ($to === 'preparing') {
         if ($o['paymentMethod'] === 'gcash' && $o['paymentStatus'] !== 'paid') fail('Mark the GCash payment as paid first.');
         $r = q("UPDATE orders SET status='preparing', reviewReason=NULL, acceptedAt=IFNULL(acceptedAt,NOW()) WHERE id=? AND status IN ('needsReview','received')", [$o['id']]);
@@ -314,16 +375,20 @@ function a_st_move() {
     jout(['ok' => 1]);
 }
 
-function a_st_paid() {
-    $u = me(); $o = staff_order();
+function a_st_paid()
+{
+    $u = me();
+    $o = staff_order();
     if ($o['paymentMethod'] !== 'gcash') fail('This is a cash order.');
     q("UPDATE orders SET paymentStatus='paid', reviewReason=IF(status='needsReview','Payment confirmed. Ready to accept',reviewReason) WHERE id=?", [$o['id']]);
     order_event($o['id'], 'paid', $u['id'], 'GCash payment confirmed');
     jout(['ok' => 1]);
 }
 
-function a_st_reject() {
-    $u = me(); $o = staff_order();
+function a_st_reject()
+{
+    $u = me();
+    $o = staff_order();
     $r = q("UPDATE orders SET status='rejected', cancelledBy=?, cancelReason=?, paymentStatus=IF(paymentStatus='paid','refunded',paymentStatus)
             WHERE id=? AND status IN ('needsReview','received','preparing')", [$u['role'], mb_substr(trim($_POST['reason'] ?? '') ?: 'Rejected by the shop', 0, 255), $o['id']]);
     if ($r->rowCount() !== 1) fail('This order can no longer be rejected.');
@@ -332,13 +397,16 @@ function a_st_reject() {
     jout(['ok' => 1]);
 }
 
-function a_st_assign() {
-    $u = me(); $o = staff_order();
+function a_st_assign()
+{
+    $u = me();
+    $o = staff_order();
     $rid = (int)($_POST['riderId'] ?? 0);
     $rd = one("SELECT u.id FROM users u JOIN riderProfiles rp ON rp.userId=u.id WHERE u.id=? AND u.role='rider' AND u.status='active' AND rp.isOnline=1 AND rp.locationAt > (NOW() - INTERVAL 3 MINUTE)", [$rid]);
     if (!$rd) fail('That rider is not online.');
     if ($o['status'] !== 'ready') fail('Mark the order as ready first.');
-    $pdo = db(); $pdo->beginTransaction();
+    $pdo = db();
+    $pdo->beginTransaction();
     q("UPDATE orderAssignments SET status='cancelled', respondedAt=NOW() WHERE orderId=? AND status='offered'", [$o['id']]);
     q('INSERT INTO orderAssignments(orderId,riderId,assignedBy) VALUES(?,?,?)', [$o['id'], $rid, $u['id']]);
     q('UPDATE orders SET riderId=NULL WHERE id=?', [$o['id']]);
@@ -350,15 +418,18 @@ function a_st_assign() {
 /* =========================================================
    RIDER
    ========================================================= */
-function a_rider_online() {
+function a_rider_online()
+{
     $u = me();
     q('UPDATE riderProfiles SET isOnline=? WHERE userId=?', [empty($_POST['on']) ? 0 : 1, $u['id']]);
     jout(['ok' => 1]);
 }
 
-function a_rider_location() {
+function a_rider_location()
+{
     $u = me();
-    $lat = (float)($_POST['lat'] ?? 0); $lng = (float)($_POST['lng'] ?? 0);
+    $lat = (float)($_POST['lat'] ?? 0);
+    $lng = (float)($_POST['lng'] ?? 0);
     if (!$lat || !$lng || abs($lat) > 90 || abs($lng) > 180) fail('Bad location.');
     q('UPDATE riderProfiles SET lat=?, lng=?, locationAt=NOW() WHERE userId=?', [$lat, $lng, $u['id']]);
     $act = one("SELECT id FROM orders WHERE riderId=? AND status='onTheWay'", [$u['id']]);
@@ -367,43 +438,55 @@ function a_rider_location() {
     jout(['ok' => 1]);
 }
 
-function a_rider_state() {
+function a_rider_state()
+{
     $u = me();
     $j = rider_job($u['id']);
     $d = one("SELECT COUNT(*) n, IFNULL(SUM(deliveryFee),0) s FROM orders WHERE riderId=? AND status='delivered' AND deliveredAt>=CURDATE()", [$u['id']]);
     jout(['job' => $j, 'today' => (float)$d['s'], 'trips' => (int)$d['n']]);
 }
 
-function rider_order($stageOk) {
+function rider_order($stageOk)
+{
     $u = me();
     $j = rider_job($u['id']);
     if (!$j || !in_array($j['stage'], $stageOk, true)) fail('This delivery is no longer yours.');
     return [$u, one('SELECT * FROM orders WHERE orderNo=?', [$j['ord']['id']])];
 }
-function a_rider_accept() {
+function a_rider_accept()
+{
     [$u, $o] = rider_order([0]);
-    $pdo = db(); $pdo->beginTransaction();
+    $pdo = db();
+    $pdo->beginTransaction();
     $r = q("UPDATE orders SET riderId=? WHERE id=? AND status='ready' AND riderId IS NULL", [$u['id'], $o['id']]);
-    if ($r->rowCount() !== 1) { $pdo->rollBack(); fail('This delivery was taken by someone else.'); }
+    if ($r->rowCount() !== 1) {
+        $pdo->rollBack();
+        fail('This delivery was taken by someone else.');
+    }
     q("UPDATE orderAssignments SET status='accepted', respondedAt=NOW() WHERE orderId=? AND riderId=? AND status='offered'", [$o['id'], $u['id']]);
     order_event($o['id'], 'riderAccepted', $u['id']);
     $pdo->commit();
     jout(['ok' => 1]);
 }
-function a_rider_decline() {
+function a_rider_decline()
+{
     [$u, $o] = rider_order([0]);
-    q("UPDATE orderAssignments SET status='declined', declineReason=?, respondedAt=NOW() WHERE orderId=? AND riderId=? AND status='offered'",
-        [mb_substr($_POST['reason'] ?? '', 0, 120), $o['id'], $u['id']]);
+    q(
+        "UPDATE orderAssignments SET status='declined', declineReason=?, respondedAt=NOW() WHERE orderId=? AND riderId=? AND status='offered'",
+        [mb_substr($_POST['reason'] ?? '', 0, 120), $o['id'], $u['id']]
+    );
     order_event($o['id'], 'riderDeclined', $u['id'], $_POST['reason'] ?? null);
     jout(['ok' => 1]);
 }
-function a_rider_pickup() {
+function a_rider_pickup()
+{
     [$u, $o] = rider_order([1]);
     q("UPDATE orders SET status='onTheWay', pickedUpAt=NOW() WHERE id=? AND riderId=? AND status='ready'", [$o['id'], $u['id']]);
     order_event($o['id'], 'onTheWay', $u['id']);
     jout(['ok' => 1]);
 }
-function a_rider_deliver() {
+function a_rider_deliver()
+{
     [$u, $o] = rider_order([2]);
     if (!hash_equals($o['deliveryCode'], trim($_POST['code'] ?? ''))) fail('Wrong code. Ask the customer for the 4-digit code.');
     q("UPDATE orders SET status='delivered', deliveredAt=NOW(), paymentStatus='paid' WHERE id=? AND status='onTheWay'", [$o['id']]);
@@ -414,36 +497,52 @@ function a_rider_deliver() {
 /* =========================================================
    ADMIN
    ========================================================= */
-function a_ad_flag() {
+function a_ad_flag()
+{
     $k = $_POST['key'] ?? '';
     if (!in_array($k, ['shopOpen', 'busyMode', 'autoAccept'], true)) fail('Unknown setting.');
     set_setting($k, empty($_POST['on']) ? '0' : '1');
     jout(['ok' => 1]);
 }
 
-function a_ad_settings() {
-    $num = function ($k, $min, $max) { $v = $_POST[$k] ?? ''; if (!is_numeric($v) || $v < $min || $v > $max) fail("Check the value for $k."); return $v; };
+function a_ad_settings()
+{
+    $num = function ($k, $min, $max) {
+        $v = $_POST[$k] ?? '';
+        if (!is_numeric($v) || $v < $min || $v > $max) fail("Check the value for $k.");
+        return $v;
+    };
     foreach (['openTime', 'closeTime'] as $k) if (!preg_match('/^\d\d:\d\d$/', $_POST[$k] ?? '')) fail('Enter the opening and closing time.');
-    set_setting('openTime', $_POST['openTime']); set_setting('closeTime', $_POST['closeTime']);
-    set_setting('radiusKm', $num('radiusKm', 1, 100)); set_setting('freeOver', $num('freeOver', 0, 100000));
-    set_setting('baseFee', $num('baseFee', 0, 10000)); set_setting('perKm', $num('perKm', 0, 1000));
-    set_setting('busyThreshold', $num('busyThreshold', 1, 500)); set_setting('codLimitNew', $num('codLimitNew', 0, 100000));
+    set_setting('openTime', $_POST['openTime']);
+    set_setting('closeTime', $_POST['closeTime']);
+    set_setting('radiusKm', $num('radiusKm', 1, 100));
+    set_setting('freeOver', $num('freeOver', 0, 100000));
+    set_setting('baseFee', $num('baseFee', 0, 10000));
+    set_setting('perKm', $num('perKm', 0, 1000));
+    set_setting('busyThreshold', $num('busyThreshold', 1, 500));
+    set_setting('codLimitNew', $num('codLimitNew', 0, 100000));
     $g = preg_replace('/\s/', '', $_POST['gcashNumber'] ?? '');
     if ($g !== '' && !valid_phone($g)) fail('Enter a valid GCash number, like 09171234567.');
     set_setting('gcashNumber', $g);
-    $lat = (float)($_POST['shopLat'] ?? 0); $lng = (float)($_POST['shopLng'] ?? 0);
-    if ($lat && $lng && abs($lat) <= 90 && abs($lng) <= 180) { set_setting('shopLat', $lat); set_setting('shopLng', $lng); }
+    $lat = (float)($_POST['shopLat'] ?? 0);
+    $lng = (float)($_POST['shopLng'] ?? 0);
+    if ($lat && $lng && abs($lat) <= 90 && abs($lng) <= 180) {
+        set_setting('shopLat', $lat);
+        set_setting('shopLng', $lng);
+    }
     $qr = save_upload('gcashQr', __DIR__ . '/uploads');
     if ($qr) set_setting('gcashQr', 'uploads/' . $qr);
     jout(['ok' => 1]);
 }
 
-function a_ad_item_toggle() {
+function a_ad_item_toggle()
+{
     q('UPDATE menuItems SET isAvailable=? WHERE id=?', [empty($_POST['on']) ? 0 : 1, (int)$_POST['id']]);
     jout(['ok' => 1]);
 }
 
-function a_ad_item_photo() {
+function a_ad_item_photo()
+{
     $id = (int)$_POST['id'];
     $m = one('SELECT photo FROM menuItems WHERE id=?', [$id]);
     if (!$m) fail('Item not found.');
@@ -458,20 +557,25 @@ function a_ad_item_photo() {
     jout(['ok' => 1, 'photo' => $new]);
 }
 
-function a_ad_item_add() {
-    $name = trim($_POST['name'] ?? ''); $price = $_POST['price'] ?? '';
+function a_ad_item_add()
+{
+    $name = trim($_POST['name'] ?? '');
+    $price = $_POST['price'] ?? '';
     if ($name === '' || mb_strlen($name) > 80) fail('Enter the item name.');
     if (!is_numeric($price) || $price <= 0 || $price > 100000) fail('Enter a price.');
     $cat = one('SELECT id FROM categories WHERE name=?', [$_POST['category'] ?? '']);
     if (!$cat) fail('Choose a category.');
     if (one('SELECT id FROM menuItems WHERE name=?', [$name])) fail('An item with this name already exists.');
     $f = save_upload('photo', __DIR__ . '/uploads/menu');
-    q('INSERT INTO menuItems(categoryId,name,description,basePrice,photo,sortOrder) VALUES(?,?,?,?,?,99)',
-        [$cat['id'], $name, mb_substr(trim($_POST['description'] ?? ''), 0, 255), $price, $f ? 'uploads/menu/' . $f : null]);
+    q(
+        'INSERT INTO menuItems(categoryId,name,description,basePrice,photo,sortOrder) VALUES(?,?,?,?,?,99)',
+        [$cat['id'], $name, mb_substr(trim($_POST['description'] ?? ''), 0, 255), $price, $f ? 'uploads/menu/' . $f : null]
+    );
     jout(['ok' => 1]);
 }
 
-function a_ad_promo_add() {
+function a_ad_promo_add()
+{
     $code = strtoupper(trim($_POST['code'] ?? ''));
     $type = ($_POST['type'] ?? '') === 'fixed' ? 'fixed' : 'percent';
     $val = $_POST['value'] ?? '';
@@ -481,13 +585,17 @@ function a_ad_promo_add() {
     q('INSERT INTO promoCodes(code,type,value,minOrder) VALUES(?,?,?,?)', [$code, $type, $val, max(0, (float)($_POST['minOrder'] ?? 0))]);
     jout(['ok' => 1]);
 }
-function a_ad_promo_toggle() {
+function a_ad_promo_toggle()
+{
     q('UPDATE promoCodes SET isActive=? WHERE id=?', [empty($_POST['on']) ? 0 : 1, (int)$_POST['id']]);
     jout(['ok' => 1]);
 }
 
-function a_ad_rider() {
-    $u = me(); $id = (int)$_POST['id']; $do = $_POST['do'] ?? '';
+function a_ad_rider()
+{
+    $u = me();
+    $id = (int)$_POST['id'];
+    $do = $_POST['do'] ?? '';
     $r = one("SELECT id FROM users WHERE id=? AND role='rider'", [$id]);
     if (!$r) fail('Rider not found.');
     if ($do === 'approve') {
@@ -505,23 +613,30 @@ function a_ad_rider() {
     jout(['ok' => 1]);
 }
 
-function a_ad_staff_add() {
-    $name = trim($_POST['name'] ?? ''); $e = strtolower(trim($_POST['email'] ?? '')); $p = $_POST['password'] ?? '';
+function a_ad_staff_add()
+{
+    $name = trim($_POST['name'] ?? '');
+    $e = strtolower(trim($_POST['email'] ?? ''));
+    $p = $_POST['password'] ?? '';
     if ($name === '') fail('Enter the full name.');
     if (!filter_var($e, FILTER_VALIDATE_EMAIL)) fail('Enter a valid email.');
     if (strlen($p) < 8) fail('The temporary password needs at least 8 characters.');
     if (one('SELECT id FROM users WHERE email=?', [$e])) fail('This email already has an account.');
-    q("INSERT INTO users(role,name,email,phone,passwordHash,status) VALUES('staff',?,?,?,?,'active')",
-        [$name, $e, preg_replace('/\s/', '', $_POST['phone'] ?? ''), password_hash($p, PASSWORD_DEFAULT)]);
+    q(
+        "INSERT INTO users(role,name,email,phone,passwordHash,status) VALUES('staff',?,?,?,?,'active')",
+        [$name, $e, preg_replace('/\s/', '', $_POST['phone'] ?? ''), password_hash($p, PASSWORD_DEFAULT)]
+    );
     jout(['ok' => 1]);
 }
-function a_ad_staff_toggle() {
+function a_ad_staff_toggle()
+{
     $s = one("SELECT id,status FROM users WHERE id=? AND role='staff'", [(int)$_POST['id']]);
     if (!$s) fail('Staff not found.');
     q('UPDATE users SET status=? WHERE id=?', [$s['status'] === 'active' ? 'disabled' : 'active', $s['id']]);
     jout(['ok' => 1]);
 }
-function a_ad_staff_reset() {
+function a_ad_staff_reset()
+{
     $s = one("SELECT id FROM users WHERE id=? AND role='staff'", [(int)$_POST['id']]);
     if (!$s) fail('Staff not found.');
     $tmp = substr(strtr(base64_encode(random_bytes(9)), '+/=', 'abc'), 0, 10);

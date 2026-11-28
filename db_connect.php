@@ -4,7 +4,8 @@
 // To TEST your connection, open this file in the browser:  http://localhost/lotsapizza/db_connect.php
 require_once __DIR__ . '/config.php';
 
-function db_connect(): PDO {
+function db_connect(): PDO
+{
     $pdo = new PDO('mysql:host=' . DB_HOST . ';charset=utf8mb4', DB_USER, DB_PASS, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
@@ -20,12 +21,15 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) !== realpath(__FILE__)
     return;
 }
 
-$verbose = APP_DEBUG;          // when APP_DEBUG is false, details are hidden
+$verbose = defined('APP_DEBUG') && APP_DEBUG; // when APP_DEBUG is false or undefined, details are hidden
 $opts = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC];
 $steps = [];
-$step = function (bool $ok, string $title, string $detail = '', string $tip = '') use (&$steps) { $steps[] = [$ok, $title, $detail, $tip]; };
+$step = function (bool $ok, string $title, string $detail = '', string $tip = '') use (&$steps) {
+    $steps[] = [$ok, $title, $detail, $tip];
+};
 
-function tip_for(string $msg): string {
+function tip_for(string $msg): string
+{
     if (stripos($msg, 'could not find driver') !== false) return 'The MySQL driver is off. In XAMPP open php.ini, remove the ; before extension=pdo_mysql, then restart Apache.';
     if (!preg_match('/\[(\d{4})\]/', $msg, $m)) return 'Read the message above.';
     return [
@@ -97,32 +101,133 @@ if ($pdo) {
 
 $allOk = count(array_filter($steps, fn($s) => !$s[0])) === 0;
 $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-?><!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database connection test</title>
-<style>
-:root{color-scheme:light dark;--bg:#fbf5ea;--card:#fff;--ink:#2a1d12;--mut:#7a6652;--ln:#e5d7c0;--ok:#1d7a44;--bad:#c0392b;--tip:#9a6200}
-@media(prefers-color-scheme:dark){:root{--bg:#14100d;--card:#1f1914;--ink:#fff1dc;--mut:#a8957f;--ln:#3a2f25;--ok:#3fbf6f;--bad:#ff8a7e;--tip:#ffc93c}}
-body{font-family:system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:28px 16px}
-main{max-width:760px;margin:auto}h1{margin:0 0 6px;font-size:30px}
-.banner{border-radius:18px;padding:18px 22px;margin:16px 0 22px;font-size:22px;font-weight:800}
-.banner.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}.banner.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
-.row{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:13px 17px;margin-bottom:10px}
-.row b.s{margin-right:6px}.d{color:var(--mut);font-size:13.5px;margin-top:4px;word-break:break-word}.t{color:var(--tip);font-size:13.5px;margin-top:6px}
-code{background:var(--ln);padding:1px 6px;border-radius:6px}a{color:var(--tip)}
-</style></head><body><main>
-<h1>Database connection test</h1>
-<p style="color:var(--mut);margin:0">Lot's a Pizza · <?= $h(date('Y-m-d H:i')) ?></p>
-<div class="banner <?= $allOk ? 'ok' : 'bad' ?>"><?= $allOk ? '✔ CONNECTED. Your database is working.' : '✘ NOT CONNECTED yet. Fix the red lines below, then refresh this page.' ?></div>
-<?php foreach ($steps as [$ok, $title, $detail, $tip]): ?>
-  <div class="row"><b class="s" style="color:var(--<?= $ok ? 'ok' : 'bad' ?>)"><?= $ok ? '✔' : '✘' ?></b><b><?= $h($title) ?></b>
-    <?php if ($detail !== ''): ?><div class="d"><?= $h($detail) ?></div><?php endif; ?>
-    <?php if (!$ok && $tip !== ''): ?><div class="t">How to fix: <?= $h($tip) ?></div><?php endif; ?>
-  </div>
-<?php endforeach; ?>
-<?php if ($others): ?>
-  <div class="row"><b>Databases found on this MySQL server</b><div class="d">Copy the exact name into <code>DB_NAME</code> in config.php:</div>
-    <ul style="margin:8px 0 0;padding-left:20px"><?php foreach ($others as $d) if (!in_array($d, ['information_schema', 'performance_schema', 'mysql', 'sys', 'phpmyadmin'], true)) echo '<li><code>' . $h($d) . '</code></li>'; ?></ul></div>
-<?php endif; ?>
-<?php if ($allOk): ?><p style="margin-top:20px">Next: <a href="setup.php">setup.php</a> (make your admin account) or <a href="login.php">login.php</a>.</p><?php endif; ?>
-<p style="color:var(--mut);font-size:13px;margin-top:26px">Settings live in <code>config.php</code>. When your site is online, set <code>APP_DEBUG</code> to false so this page hides the details.</p>
-</main></body></html>
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Database connection test</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #fbf5ea;
+            --card: #fff;
+            --ink: #2a1d12;
+            --mut: #7a6652;
+            --ln: #e5d7c0;
+            --ok: #1d7a44;
+            --bad: #c0392b;
+            --tip: #9a6200
+        }
+
+        @media(prefers-color-scheme:dark) {
+            :root {
+                --bg: #14100d;
+                --card: #1f1914;
+                --ink: #fff1dc;
+                --mut: #a8957f;
+                --ln: #3a2f25;
+                --ok: #3fbf6f;
+                --bad: #ff8a7e;
+                --tip: #ffc93c
+            }
+        }
+
+        body {
+            font-family: system-ui, Segoe UI, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            margin: 0;
+            padding: 28px 16px
+        }
+
+        main {
+            max-width: 760px;
+            margin: auto
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 30px
+        }
+
+        .banner {
+            border-radius: 18px;
+            padding: 18px 22px;
+            margin: 16px 0 22px;
+            font-size: 22px;
+            font-weight: 800
+        }
+
+        .banner.ok {
+            background: color-mix(in srgb, var(--ok) 18%, transparent);
+            color: var(--ok)
+        }
+
+        .banner.bad {
+            background: color-mix(in srgb, var(--bad) 16%, transparent);
+            color: var(--bad)
+        }
+
+        .row {
+            background: var(--card);
+            border: 1px solid var(--ln);
+            border-radius: 14px;
+            padding: 13px 17px;
+            margin-bottom: 10px
+        }
+
+        .row b.s {
+            margin-right: 6px
+        }
+
+        .d {
+            color: var(--mut);
+            font-size: 13.5px;
+            margin-top: 4px;
+            word-break: break-word
+        }
+
+        .t {
+            color: var(--tip);
+            font-size: 13.5px;
+            margin-top: 6px
+        }
+
+        code {
+            background: var(--ln);
+            padding: 1px 6px;
+            border-radius: 6px
+        }
+
+        a {
+            color: var(--tip)
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Database connection test</h1>
+        <p style="color:var(--mut);margin:0">Lot's a Pizza · <?= $h(date('Y-m-d H:i')) ?></p>
+        <div class="banner <?= $allOk ? 'ok' : 'bad' ?>"><?= $allOk ? '✔ CONNECTED. Your database is working.' : '✘ NOT CONNECTED yet. Fix the red lines below, then refresh this page.' ?></div>
+        <?php foreach ($steps as [$ok, $title, $detail, $tip]): ?>
+            <div class="row"><b class="s" style="color:var(--<?= $ok ? 'ok' : 'bad' ?>)"><?= $ok ? '✔' : '✘' ?></b><b><?= $h($title) ?></b>
+                <?php if ($detail !== ''): ?><div class="d"><?= $h($detail) ?></div><?php endif; ?>
+                <?php if (!$ok && $tip !== ''): ?><div class="t">How to fix: <?= $h($tip) ?></div><?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+        <?php if ($others): ?>
+            <div class="row"><b>Databases found on this MySQL server</b>
+                <div class="d">Copy the exact name into <code>DB_NAME</code> in config.php:</div>
+                <ul style="margin:8px 0 0;padding-left:20px"><?php foreach ($others as $d) if (!in_array($d, ['information_schema', 'performance_schema', 'mysql', 'sys', 'phpmyadmin'], true)) echo '<li><code>' . $h($d) . '</code></li>'; ?></ul>
+            </div>
+        <?php endif; ?>
+        <?php if ($allOk): ?><p style="margin-top:20px">Next: <a href="setup.php">setup.php</a> (make your admin account) or <a href="login.php">login.php</a>.</p><?php endif; ?>
+        <p style="color:var(--mut);font-size:13px;margin-top:26px">Settings live in <code>config.php</code>. When your site is online, set <code>APP_DEBUG</code> to false so this page hides the details.</p>
+    </main>
+</body>
+
+</html>

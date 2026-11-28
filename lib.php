@@ -5,7 +5,8 @@ session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => 
 session_start();
 
 /* ---------- Database ---------- */
-function db() {
+function db()
+{
     static $p;
     if (!$p) {
         $p = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
@@ -17,13 +18,28 @@ function db() {
     }
     return $p;
 }
-function q($sql, $a = []) { $s = db()->prepare($sql); $s->execute($a); return $s; }
-function one($sql, $a = []) { return q($sql, $a)->fetch() ?: null; }
-function all($sql, $a = []) { return q($sql, $a)->fetchAll(); }
-function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function q($sql, $a = [])
+{
+    $s = db()->prepare($sql);
+    $s->execute($a);
+    return $s;
+}
+function one($sql, $a = [])
+{
+    return q($sql, $a)->fetch() ?: null;
+}
+function all($sql, $a = [])
+{
+    return q($sql, $a)->fetchAll();
+}
+function h($s)
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+}
 
 /* ---------- Auth ---------- */
-function me() {
+function me()
+{
     static $u = false;
     if ($u === false) {
         $u = !empty($_SESSION['uid']) ? one('SELECT id,role,name,email,phone,status FROM users WHERE id=?', [$_SESSION['uid']]) : null;
@@ -31,74 +47,133 @@ function me() {
     }
     return $u;
 }
-function home_for($role) { return ['customer' => 'customer.php', 'admin' => 'admin.php', 'staff' => 'staff.php', 'rider' => 'rider.php'][$role] ?? 'login.php'; }
-function require_role(...$roles) {
+function home_for($role)
+{
+    return ['customer' => 'customer.php', 'admin' => 'admin.php', 'staff' => 'staff.php', 'rider' => 'rider.php'][$role] ?? 'login.php';
+}
+function require_role(...$roles)
+{
     $u = me();
-    if (!$u) { header('Location: login.php'); exit; }
-    if (!in_array($u['role'], $roles, true)) { header('Location: ' . home_for($u['role'])); exit; }
+    if (!$u) {
+        header('Location: login.php');
+        exit;
+    }
+    if (!in_array($u['role'], $roles, true)) {
+        header('Location: ' . home_for($u['role']));
+        exit;
+    }
     return $u;
 }
-function csrf() { if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16)); return $_SESSION['csrf']; }
+function csrf()
+{
+    if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+    return $_SESSION['csrf'];
+}
 
 /* ---------- Settings ---------- */
-function setting($k, $d = '') {
+function setting($k, $d = '')
+{
     static $S = null;
     if ($S === null) $S = array_column(all('SELECT settingKey k, settingValue v FROM settings'), 'v', 'k');
     return $S[$k] ?? $d;
 }
-function set_setting($k, $v) {
+function set_setting($k, $v)
+{
     q('INSERT INTO settings(settingKey,settingValue) VALUES(?,?) ON DUPLICATE KEY UPDATE settingValue=VALUES(settingValue)', [$k, (string)$v]);
 }
-function settings_js() {
-    return ['shop' => [(float)setting('shopLat', 13.2225), (float)setting('shopLng', 120.5964)],
-        'radius' => (float)setting('radiusKm', 10), 'base' => (float)setting('baseFee', 39),
-        'baseKm' => (float)setting('baseKm', 2), 'perKm' => (float)setting('perKm', 10), 'freeOver' => (float)setting('freeOver', 500)];
+function settings_js()
+{
+    return [
+        'shop' => [(float)setting('shopLat', 13.2225), (float)setting('shopLng', 120.5964)],
+        'radius' => (float)setting('radiusKm', 10),
+        'base' => (float)setting('baseFee', 39),
+        'baseKm' => (float)setting('baseKm', 2),
+        'perKm' => (float)setting('perKm', 10),
+        'freeOver' => (float)setting('freeOver', 500)
+    ];
 }
-function shop_is_open() {
+function shop_is_open()
+{
     if (setting('shopOpen', '1') !== '1') return false;
-    $now = date('H:i'); $o = setting('openTime', '10:00'); $c = setting('closeTime', '23:00');
+    $now = date('H:i');
+    $o = setting('openTime', '10:00');
+    $c = setting('closeTime', '23:00');
     return $o <= $c ? ($now >= $o && $now < $c) : ($now >= $o || $now < $c);
 }
 
 /* ---------- Delivery math (same formulas as the old JS) ---------- */
-function km_between($a, $b) {
+function km_between($a, $b)
+{
     $r = fn($x) => deg2rad($x);
-    $d = $r($b[0] - $a[0]); $e = $r($b[1] - $a[1]);
+    $d = $r($b[0] - $a[0]);
+    $e = $r($b[1] - $a[1]);
     $h = sin($d / 2) ** 2 + cos($r($a[0])) * cos($r($b[0])) * sin($e / 2) ** 2;
     return 12742 * asin(sqrt($h));
 }
-function fee_for($d, $sub) {
+function fee_for($d, $sub)
+{
     if ($d > (float)setting('radiusKm', 10)) return null;
     if ($sub >= (float)setting('freeOver', 500)) return 0.0;
     return (float)setting('baseFee', 39) + max(0, ceil($d - (float)setting('baseKm', 2))) * (float)setting('perKm', 10);
 }
 
 /* ---------- Menu for the JS pages ---------- */
-function menu_visual($name, $cat) {
-    $pz = ['Margherita' => ['#e63b2e'], 'Pepperoni' => ['#c9301c', '#e63b2e'], 'Hawaiian' => ['#f6d55c', '#f4a6a0'],
-        'Four Cheese' => ['#fff0a8', '#ffe27a'], 'Supreme' => ['#c9301c', '#2d7d3a', '#3b2a1a'], 'BBQ Chicken' => ['#a4571d', '#e9d3a3']];
+function menu_visual($name, $cat)
+{
+    $pz = [
+        'Margherita' => ['#e63b2e'],
+        'Pepperoni' => ['#c9301c', '#e63b2e'],
+        'Hawaiian' => ['#f6d55c', '#f4a6a0'],
+        'Four Cheese' => ['#fff0a8', '#ffe27a'],
+        'Supreme' => ['#c9301c', '#2d7d3a', '#3b2a1a'],
+        'BBQ Chicken' => ['#a4571d', '#e9d3a3']
+    ];
     $em = ['Carbonara' => '🍝', 'Baked Lasagna' => '🍝', 'Garlic Bread' => '🥖', 'Chicken Wings' => '🍗', 'Fries' => '🍟', 'Iced Tea' => '🧋', 'Cola' => '🥤'];
     if ($cat === 'Pizza') return $pz[$name] ?? ['#e63b2e', '#c9301c'];
     if (isset($em[$name])) return $em[$name];
     return ['Pasta' => '🍝', 'Sides' => '🍟', 'Drinks' => '🥤', 'Combos' => '🍕'][$cat] ?? '🍽';
 }
-function menu_items_js() {
+function menu_items_js()
+{
     $rows = all('SELECT m.id,m.name,m.description,m.basePrice,m.photo,m.badge,m.isAvailable,c.name cat
                  FROM menuItems m JOIN categories c ON c.id=m.categoryId WHERE m.isHidden=0 ORDER BY c.sortOrder,m.sortOrder,m.id');
     $out = [];
     foreach ($rows as $i => $r) {
-        $out[] = ['i' => $i, 'id' => (int)$r['id'], 'n' => $r['name'], 'c' => $r['cat'], 'p' => (float)$r['basePrice'], 'd' => $r['description'],
-            'v' => menu_visual($r['name'], $r['cat']), 't' => $r['badge'] ?? '', 'photo' => $r['photo'], 'off' => !$r['isAvailable']];
+        $out[] = [
+            'i' => $i,
+            'id' => (int)$r['id'],
+            'n' => $r['name'],
+            'c' => $r['cat'],
+            'p' => (float)$r['basePrice'],
+            'd' => $r['description'],
+            'v' => menu_visual($r['name'], $r['cat']),
+            't' => $r['badge'] ?? '',
+            'photo' => $r['photo'],
+            'off' => !$r['isAvailable']
+        ];
     }
     return $out;
 }
 
 /* ---------- Output helpers ---------- */
-function jout($d, $code = 200) { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); echo json_encode($d, JSON_UNESCAPED_UNICODE); exit; }
-function fail($msg, $code = 400) { jout(['error' => $msg], $code); }
-function js_json($v) { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); }
+function jout($d, $code = 200)
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($d, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+function fail($msg, $code = 400)
+{
+    jout(['error' => $msg], $code);
+}
+function js_json($v)
+{
+    return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+}
 /* Prints the data the page scripts need. Call right before <script src="app.js"> */
-function bootstrap_js($extra = []) {
+function bootstrap_js($extra = [])
+{
     $u = me();
     echo '<script>window.LP_SET=' . js_json(settings_js()) . ';window.LP_CSRF=' . js_json(csrf()) . ';window.LP_ME=' .
         js_json($u ? ['name' => $u['name'], 'email' => $u['email'], 'phone' => $u['phone'], 'role' => $u['role']] : null) . ';';
@@ -107,7 +182,8 @@ function bootstrap_js($extra = []) {
 }
 
 /* ---------- Uploads ---------- */
-function save_upload($field, $dir, $max = 5242880) {
+function save_upload($field, $dir, $max = 5242880)
+{
     if (empty($_FILES[$field]) || $_FILES[$field]['error'] === UPLOAD_ERR_NO_FILE) return null;
     $t = $_FILES[$field];
     if ($t['error'] !== UPLOAD_ERR_OK) fail('Upload failed. Try a smaller photo.');
@@ -123,12 +199,14 @@ function save_upload($field, $dir, $max = 5242880) {
 }
 
 /* ---------- Orders ---------- */
-function order_event($oid, $status, $by = null, $note = null) {
+function order_event($oid, $status, $by = null, $note = null)
+{
     q('INSERT INTO orderEvents(orderId,status,byUserId,note) VALUES(?,?,?,?)', [$oid, $status, $by, $note]);
 }
 
 /* Staff order board data (used by staff.php and api.php) */
-function board_data() {
+function board_data()
+{
     $rows = all("SELECT o.*, u.name who, u.phone ph, ru.name riderName,
         TIMESTAMPDIFF(MINUTE,o.createdAt,NOW()) mins,
         (SELECT ru2.name FROM orderAssignments a JOIN users ru2 ON ru2.id=a.riderId WHERE a.orderId=o.id AND a.status='offered' ORDER BY a.id DESC LIMIT 1) offeredTo
@@ -144,34 +222,66 @@ function board_data() {
     foreach ($rows as $o) {
         $col = ['needsReview' => 'review', 'received' => 'preparing', 'preparing' => 'preparing', 'ready' => 'ready', 'onTheWay' => 'out'][$o['status']];
         if ($o['status'] === 'ready' && ($o['offeredTo'] || $o['riderId'])) $col = 'out';
-        $orders[] = ['id' => $o['orderNo'], 'c' => $col, 'st' => $o['status'], 'm' => (int)$o['mins'], 'why' => $o['reviewReason'],
-            'who' => $o['who'], 'ph' => $o['ph'], 'addr' => $o['addrDetails'], 'km' => (float)$o['distanceKm'], 'items' => $items[$o['id']] ?? [],
-            'total' => (float)$o['total'], 'pay' => $o['paymentMethod'] === 'gcash' ? 'GCash' : 'Cash', 'paid' => $o['paymentStatus'] === 'paid',
-            'shot' => (bool)$o['gcashScreenshot'], 'note' => $o['note'], 'rider' => $o['riderName'], 'offered' => $o['offeredTo']];
+        $orders[] = [
+            'id' => $o['orderNo'],
+            'c' => $col,
+            'st' => $o['status'],
+            'm' => (int)$o['mins'],
+            'why' => $o['reviewReason'],
+            'who' => $o['who'],
+            'ph' => $o['ph'],
+            'addr' => $o['addrDetails'],
+            'km' => (float)$o['distanceKm'],
+            'items' => $items[$o['id']] ?? [],
+            'total' => (float)$o['total'],
+            'pay' => $o['paymentMethod'] === 'gcash' ? 'GCash' : 'Cash',
+            'paid' => $o['paymentStatus'] === 'paid',
+            'shot' => (bool)$o['gcashScreenshot'],
+            'note' => $o['note'],
+            'rider' => $o['riderName'],
+            'offered' => $o['offeredTo']
+        ];
     }
     $riders = all("SELECT u.id, u.name n, rp.ratingAvg r,
         (SELECT COUNT(*) FROM orders x WHERE x.riderId=u.id AND x.status IN ('ready','onTheWay'))
         + (SELECT COUNT(*) FROM orderAssignments a WHERE a.riderId=u.id AND a.status='offered') a
         FROM users u JOIN riderProfiles rp ON rp.userId=u.id WHERE u.role='rider' AND u.status='active' AND rp.isOnline=1 AND rp.locationAt > (NOW() - INTERVAL 3 MINUTE) ORDER BY u.name");
-    foreach ($riders as &$r) { $r['id'] = (int)$r['id']; $r['r'] = (float)$r['r']; $r['a'] = (int)$r['a']; }
+    foreach ($riders as &$r) {
+        $r['id'] = (int)$r['id'];
+        $r['r'] = (float)$r['r'];
+        $r['a'] = (int)$r['a'];
+    }
     return ['orders' => $orders, 'riders' => $riders, 'busy' => setting('busyMode') === '1'];
 }
 
 /* The one job the rider should see now. stage 0 = offered, 1 = accepted, 2 = picked up. */
-function rider_job($uid) {
+function rider_job($uid)
+{
     $o = one("SELECT o.* FROM orders o JOIN orderAssignments a ON a.orderId=o.id AND a.riderId=? AND a.status='offered' WHERE o.status='ready' ORDER BY a.id DESC LIMIT 1", [$uid]);
     $stage = 0;
-    if (!$o) { $o = one("SELECT * FROM orders WHERE riderId=? AND status IN ('ready','onTheWay') ORDER BY id DESC LIMIT 1", [$uid]); $stage = $o && $o['status'] === 'onTheWay' ? 2 : 1; }
+    if (!$o) {
+        $o = one("SELECT * FROM orders WHERE riderId=? AND status IN ('ready','onTheWay') ORDER BY id DESC LIMIT 1", [$uid]);
+        $stage = $o && $o['status'] === 'onTheWay' ? 2 : 1;
+    }
     if (!$o) return null;
     $c = one('SELECT name,phone FROM users WHERE id=?', [$o['customerId']]);
     $items = implode(', ', array_map(fn($r) => $r['qty'] . '× ' . $r['name'], all('SELECT qty,name FROM orderItems WHERE orderId=? ORDER BY id', [$o['id']])));
     $cod = $o['paymentMethod'] === 'cod' && $o['paymentStatus'] !== 'paid';
-    return ['stage' => $stage, 'ord' => ['id' => $o['orderNo'], 'home' => [(float)$o['addrLat'], (float)$o['addrLng']], 'who' => $c['name'], 'ph' => $c['phone'],
-        'addr' => $o['addrDetails'] . ($o['note'] ? ' (' . $o['note'] . ')' : ''), 'pay' => $cod ? 'cod' : 'gcash', 'collect' => $cod ? (float)$o['total'] : 0,
-        'fee' => (float)$o['deliveryFee'], 'items' => $items]];
+    return ['stage' => $stage, 'ord' => [
+        'id' => $o['orderNo'],
+        'home' => [(float)$o['addrLat'], (float)$o['addrLng']],
+        'who' => $c['name'],
+        'ph' => $c['phone'],
+        'addr' => $o['addrDetails'] . ($o['note'] ? ' (' . $o['note'] . ')' : ''),
+        'pay' => $cod ? 'cod' : 'gcash',
+        'collect' => $cod ? (float)$o['total'] : 0,
+        'fee' => (float)$o['deliveryFee'],
+        'items' => $items
+    ]];
 }
 
-function addr_list($uid) {
+function addr_list($uid)
+{
     $rows = all('SELECT id,label,details,lat,lng,isDefault FROM customerAddresses WHERE userId=? ORDER BY isDefault DESC,id', [$uid]);
     return array_map(fn($r) => ['id' => (int)$r['id'], 'l' => $r['label'], 'd' => $r['details'], 'p' => [(float)$r['lat'], (float)$r['lng']]], $rows);
 }

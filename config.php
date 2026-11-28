@@ -5,3 +5,4 @@ const DB_NAME = 'lotsapizza';
 const DB_USER = 'root';
 const DB_PASS = '';
 const TZ      = 'Asia/Manila';
+const APP_DEBUG = true;
