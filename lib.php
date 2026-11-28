@@ -1,6 +1,21 @@
 <?php
 require __DIR__ . '/config.php';
 date_default_timezone_set(TZ);
+
+/* If something crashes, show a short message. Never show the server's error details (they can include passwords). */
+set_exception_handler(function ($e) {
+    error_log((string)$e);
+    http_response_code(500);
+    $msg = $e instanceof PDOException
+        ? 'The database is not connected. Open db_connect.php in your browser to see what to fix.'
+        : 'Something went wrong. Please try again.';
+    if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'api.php') {
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error' => $msg]);
+    } else {
+        echo '<!doctype html><meta charset="utf-8"><body style="font-family:system-ui;padding:30px"><h2>' . htmlspecialchars($msg) . '</h2>';
+    }
+});
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 
@@ -9,12 +24,8 @@ function db()
 {
     static $p;
     if (!$p) {
-        $p = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
-        $p->exec("SET time_zone='" . date('P') . "'");
+        require_once __DIR__ . '/db_connect.php';   // the one place that connects to MySQL
+        $p = db_connect();
     }
     return $p;
 }

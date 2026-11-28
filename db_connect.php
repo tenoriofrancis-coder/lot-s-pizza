@@ -1,6 +1,6 @@
 <?php
 // db_connect.php - the ONE place that connects to MySQL.
-// The other pages call db_connect() (through db() in inc/boot.php).
+// lib.php calls db_connect() (through db()), so every page uses this same connection.
 // To TEST your connection, open this file in the browser:  http://localhost/lotsapizza/db_connect.php
 require_once __DIR__ . '/config.php';
 
@@ -12,7 +12,7 @@ function db_connect(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
     $pdo->exec('USE `' . str_replace('`', '``', DB_NAME) . '`');   // works even if the name has spaces or an apostrophe
-    $pdo->exec("SET time_zone = '+08:00'");
+    $pdo->exec("SET time_zone = '" . (new DateTime('now', new DateTimeZone(TZ)))->format('P') . "'");   // same time zone as config.php
     return $pdo;
 }
 
@@ -27,6 +27,12 @@ $steps = [];
 $step = function (bool $ok, string $title, string $detail = '', string $tip = '') use (&$steps) {
     $steps[] = [$ok, $title, $detail, $tip];
 };
+
+function mask_email(string $e): string
+{
+    [$u, $dom] = array_pad(explode('@', $e, 2), 2, '');
+    return substr($u, 0, 2) . str_repeat('*', max(1, strlen($u) - 2)) . '@' . $dom;
+}
 
 function tip_for(string $msg): string
 {
@@ -69,6 +75,7 @@ if ($server) {
 
 // 3) run the real db_connect() used by every page
 $pdo = null;
+$live = null;   // rows currently in the database (shown only when APP_DEBUG is true)
 if ($found) {
     try {
         $pdo = db_connect();
@@ -86,6 +93,12 @@ if ($pdo) {
     $step(!$missing, 'The 20 tables are there', $missing ? 'Missing: ' . implode(', ', $missing) : '20 of 20', 'Open phpMyAdmin, choose this database, click Import and choose database.sql.');
     if (!$missing) {
         $count = fn(string $t): int => (int)$pdo->query('SELECT COUNT(*) FROM `' . $t . '`')->fetchColumn();
+        if ($verbose) {
+            $live = ['counts' => [], 'users' => [], 'orders' => []];
+            foreach (['users', 'customerAddresses', 'riderProfiles', 'orders', 'orderItems'] as $t) $live['counts'][$t] = $count($t);
+            $live['users'] = $pdo->query('SELECT id, role, name, email, status, createdAt FROM users ORDER BY id DESC LIMIT 5')->fetchAll();
+            $live['orders'] = $pdo->query('SELECT orderNo, status, total, createdAt FROM orders ORDER BY id DESC LIMIT 5')->fetchAll();
+        }
         $step($count('menuItems') > 0, 'Starting data is loaded', $count('menuItems') . ' menu items, ' . $count('settings') . ' settings, ' . $count('users') . ' users', 'Import database.sql again to load the starting menu.');
         try {
             $pdo->beginTransaction();
@@ -219,6 +232,18 @@ $h = fn($s) => htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'
                 <?php if (!$ok && $tip !== ''): ?><div class="t">How to fix: <?= $h($tip) ?></div><?php endif; ?>
             </div>
         <?php endforeach; ?>
+        <?php if ($live): ?>
+            <div class="row"><b>Live data in your database</b>
+                <div class="d">To test: sign up on <a href="login.php">login.php</a>, then refresh this page. The new user should appear below. (Emails are partly hidden. This box shows only while APP_DEBUG is true.)</div>
+                <div class="d" style="margin-top:10px"><?php foreach ($live['counts'] as $t => $n): ?><span style="margin-right:16px"><code><?= $h($t) ?></code> <b><?= (int)$n ?></b></span><?php endforeach; ?></div>
+                <div class="d" style="margin-top:12px"><b>Newest 5 users</b></div>
+                <?php if (!$live['users']): ?><div class="d">No users yet. Make the admin in <a href="setup.php">setup.php</a>, or sign up in login.php.</div><?php endif; ?>
+                <?php foreach ($live['users'] as $u): ?><div class="d">#<?= (int)$u['id'] ?> · <?= $h($u['role']) ?> · <?= $h($u['name']) ?> · <?= $h(mask_email($u['email'])) ?> · <?= $h($u['status']) ?> · <?= $h($u['createdAt']) ?></div><?php endforeach; ?>
+                <div class="d" style="margin-top:12px"><b>Newest 5 orders</b></div>
+                <?php if (!$live['orders']): ?><div class="d">No orders yet.</div><?php endif; ?>
+                <?php foreach ($live['orders'] as $o): ?><div class="d"><?= $h($o['orderNo']) ?> · <?= $h($o['status']) ?> · ₱<?= $h(number_format((float)$o['total'])) ?> · <?= $h($o['createdAt']) ?></div><?php endforeach; ?>
+            </div>
+        <?php endif; ?>
         <?php if ($others): ?>
             <div class="row"><b>Databases found on this MySQL server</b>
                 <div class="d">Copy the exact name into <code>DB_NAME</code> in config.php:</div>

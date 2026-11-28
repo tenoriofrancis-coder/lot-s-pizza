@@ -13,6 +13,9 @@ Ito ang PHP na bersyon ng HTML prototype mo. Totoo na ang login, menu, orders, r
 
 Dapat may `HTTPS` ang site kapag live, kasi kailangan ito ng GPS ng rider.
 
+## Subukan kung nakakonekta ang database
+Buksan sa browser ang **`db_connect.php`** (hal. `http://localhost/lot-s-pizza-main/db_connect.php`). Sinusuri nito: PHP driver, MySQL, pangalan ng database, ang 20 tables, ang starting data, at kung nakakapag-save. Kapag berde lahat, nakakonekta na. Kapag live na ang site, itakda ang `APP_DEBUG` sa `false` sa `config.php`, o burahin ang pagbukas nito sa publiko.
+
 ## Mga file
 
 | File                                   | Gamit                                                         |
@@ -24,7 +27,8 @@ Dapat may `HTTPS` ang site kapag live, kasi kailangan ito ng GPS ng rider.
 | `admin.php`                            | Overview, menu, promo, riders, staff, settings                |
 | `api.php`                              | Lahat ng aksyon (may CSRF at role check)                      |
 | `doc.php`                              | Ligtas na pagbukas ng ID, lisensya at GCash screenshot        |
-| `lib.php`, `config.php`                | Database, helpers, settings                                   |
+| `lib.php`, `config.php`                | Helpers, settings, at login/session                           |
+| `db_connect.php`                       | Ang nag-iisang koneksyon sa MySQL, at test page               |
 | `private/`                             | ID, lisensya, GCash screenshots. Hindi mabubuksan ng browser. |
 | `uploads/`                             | Mga larawan ng menu (public)                                  |
 
